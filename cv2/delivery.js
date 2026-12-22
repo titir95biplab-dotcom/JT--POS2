@@ -17,7 +17,7 @@
   const eff = o => (kotOn(o) && (RANK[o.dStage] || 0) < 2) ? 'preparing' : o.dStage;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const S = () => (typeof STATE !== 'undefined' && STATE.storeSettings) || {};
-  const store = () => S().name || 'Juice Therapy';
+  const store = () => String(S().name || 'Juice Therapy').replace(/\s+/g, ' ').trim();
   const tm = ms => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   const D = { orders: [], boxes: new Set(), unsubAdmin: null };
 
@@ -57,15 +57,17 @@
   const isDelivery = o => o.orderType === 'delivery' && o.status !== 'cancelled';
   const openOnes = list => list.filter(o => isDelivery(o) && eff(o) !== 'delivered');
 
+  // WhatsApp texts use only "basic" symbols (✅ ⏱ ♨ ➤ ✔ ☎ ❤ ☺): 4-byte emoji like 🛵 📦 😋 turn into "?" when
+  // the link is opened from WhatsApp on a computer, so they are avoided here on purpose.
   function msg(o, stage, eta) {
-    const name = (o.customerName || '').split(' ')[0] || 'there';
+    const name = (o.customerName || '').trim().split(' ')[0] || 'there';
     const items = (o.items || []).map(i => `${i.qty} x ${i.name}`).join('\n');
     const by = o.etaAt ? tm(o.etaAt) : '';
     const paid = o.status === 'completed' ? 'Payment received ✅' : `Amount to pay: ₹${o.total}`;
-    if (stage === 'confirmed') return `✅ *Order confirmed* — ${store()}\n\nHi ${name}, your order is confirmed!\n🛵 Delivery time: *about ${eta} minutes* (by ${tm(Date.now() + eta * 60000)})\n\n${items}\n\n${paid}\nThank you for ordering! 🧃`;
-    if (stage === 'preparing') return `👨‍🍳 *Your food is being prepared* — ${store()}\n\nHi ${name}, we have started preparing your order${by ? `.\nExpected delivery by *${by}*` : ''}.\n\nWe'll message you when it leaves the outlet. 🧃`;
-    if (stage === 'out') return `🛵 *Out for delivery* — ${store()}\n\nHi ${name}, your order is on the way and will reach you shortly${by ? ` (by about ${by})` : ''}.\n${paid}\nPlease keep your phone reachable. 🙏`;
-    if (stage === 'delivered') return `📦 *Delivered* — ${store()}\n\nHi ${name}, your order has been delivered. Enjoy your food! 😋\n\nThank you for choosing ${store()}. Order again anytime from our app. 🧃`;
+    if (stage === 'confirmed') return `✅ *Order confirmed* — ${store()}\n\nHi ${name}, your order is confirmed!\n⏱ Delivery time: *about ${eta} minutes* (by ${tm(Date.now() + eta * 60000)})\n\n${items}\n\n${paid}\nThank you for ordering! ❤`;
+    if (stage === 'preparing') return `♨ *Your food is being prepared* — ${store()}\n\nHi ${name}, we have started preparing your order${by ? `.\nExpected delivery by *${by}*` : ''}.\n\nWe will message you when it leaves the outlet.`;
+    if (stage === 'out') return `➤ *Out for delivery* — ${store()}\n\nHi ${name}, your order is on the way and will reach you shortly${by ? ` (by about ${by})` : ''}.\n${paid}\nPlease keep your phone reachable. ☎`;
+    if (stage === 'delivered') return `✔ *Delivered* — ${store()}\n\nHi ${name}, your order has been delivered. Enjoy your food! ☺\n\nThank you for choosing ${store()}. Order again anytime from our app. ❤`;
     return '';
   }
   function openWA(phone, text) {
@@ -85,19 +87,19 @@
     const d = o.timestamp && o.timestamp.toDate ? o.timestamp.toDate() : new Date();
     const serial = o.timestamp && o.timestamp.toMillis ? o.timestamp.toMillis().toString().slice(-4) : '----';
     const line = '--------------------------------';
-    let t = `🛵 *DELIVERY* — ${store()}\nBill #${serial} · ${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${tm(d.getTime())}\n`;
-    t += `👤 ${o.customerName || '-'}  📞 ${o.phone || '-'}\n${line}\n`;
+    let t = `➤ *DELIVERY* — ${store()}\nBill #${serial} · ${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${tm(d.getTime())}\n`;
+    t += `Name: ${o.customerName || '-'}  ☎ ${o.phone || '-'}\n${line}\n`;
     (o.items || []).forEach(i => { t += `${i.qty} x ${i.name}${i.price != null ? ` = ₹${i.price * i.qty}` : ''}\n`; });
     t += `${line}\n`;
     if (o.deliveryCharge) t += `Delivery charge: ₹${o.deliveryCharge}\n`;
     if (o.discount && o.discount.amount) t += `Discount: -₹${o.discount.amount}\n`;
     t += `*Total: ₹${o.total}*\n`;
-    t += o.status === 'completed' ? `✅ PAID${o.paymentMode ? ' (' + o.paymentMode + ')' : ''} — do not collect\n` : `💵 *COLLECT ₹${o.total}* on delivery\n`;
+    t += o.status === 'completed' ? `✅ PAID${o.paymentMode ? ' (' + o.paymentMode + ')' : ''} — do not collect\n` : `⚠ *COLLECT ₹${o.total}* on delivery\n`;
     if (o.etaAt) t += `⏱ Deliver by ${tm(o.etaAt)}\n`;
     if (loc) {
-      if (loc.house) t += `🏠 ${loc.house}\n`;
-      if (loc.addr) t += `🗺️ ${loc.addr}\n`;
-      t += `📍 Location: https://maps.google.com/?q=${loc.lat},${loc.lng}\n`;
+      if (loc.house) t += `House: ${loc.house}\n`;
+      if (loc.addr) t += `Area: ${loc.addr}\n`;
+      t += `Location ➤ https://maps.google.com/?q=${loc.lat},${loc.lng}\n`;
     }
     t += `\nReply *RECEIVED* when you pick it up and *DELIVERED* after handing over.`;
     return { t, hasLoc: !!loc };
