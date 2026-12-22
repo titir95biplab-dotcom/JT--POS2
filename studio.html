@@ -59,7 +59,7 @@ label{font-weight:700;font-size:12.5px;display:block;margin:8px 0 3px}
     <div class="grid" id="itemGrid"></div>
   </section>
   <section data-s="best" hidden>
-    <div class="card"><b>⭐ Bestsellers on the customer app</b><div class="muted">Tap an item to add or remove it (up to 10). They show in this order in the “Bestsellers” row and get a ★ Bestseller tag in the menu. Nothing selected → the app picks popular items with photos by itself. Saved instantly.</div>
+    <div class="card"><b>⭐ Bestsellers on the customer app</b> <span class="muted" id="bestCount"></span><div class="muted">Tap an item to add or remove it (up to 20). They show in this order in the “Bestsellers” row and get a ★ Bestseller tag in the menu. Nothing selected → the app picks popular items with photos by itself. Saved instantly.</div>
       <div id="bestSel" style="margin-top:10px"></div></div>
     <div class="card"><div class="row" style="align-items:center;justify-content:space-between"><b>All items</b><input id="bestQ" placeholder="Search items…" style="max-width:220px;margin:0"></div><div id="bestList" class="bgrid" style="margin-top:10px"></div></div>
   </section>
@@ -287,17 +287,19 @@ $('#bList').onclick = async e => {
 };
 
 /* ===== bestsellers ===== */
+const MAX_BEST = 20;
 const bestIds = () => (APPD.bestsellers || []).filter(id => MENU.some(m => m.id === id));
 const thumbOf = i => (i.images || [])[0] ? img(i.images[0], 160) : (aiOf(i) && !i.noAiPhoto ? aiOf(i) : '');
 async function setBest(ids) { await setDoc(appRef, { bestsellers: ids }, { merge: true }); }
 async function toggleBest(id) {
   const b = bestIds(), k = b.indexOf(id);
-  if (k >= 0) b.splice(k, 1); else { if (b.length >= 10) return toast('Max 10 bestsellers — remove one first'); b.push(id); }
+  if (k >= 0) b.splice(k, 1); else { if (b.length >= MAX_BEST) return toast(`Max ${MAX_BEST} bestsellers — remove one first`); b.push(id); }
   await setBest(b); toast(k >= 0 ? 'Removed from bestsellers' : 'Added to bestsellers ⭐');
 }
 function renderBest() {
   if (!$('#bestList')) return;
   const b = bestIds(), q = ($('#bestQ').value || '').trim().toLowerCase(), th = i => { const u = thumbOf(i); return `<span class="bth" style="${u ? `background-image:url('${esc(u)}')` : ''}">${u ? '' : '🍽️'}</span>`; };
+  $('#bestCount').textContent = `${b.length} / ${MAX_BEST} selected`;
   $('#bestSel').innerHTML = b.length ? b.map((id, k) => { const i = MENU.find(m => m.id === id); return `<div class="bsel">${th(i)}<b>${k + 1}. ${esc(i.name)}</b>
       <button class="btn" data-bup="${id}" ${k ? '' : 'disabled'}>↑</button><button class="btn" data-bdn="${id}" ${k < b.length - 1 ? '' : 'disabled'}>↓</button><button class="btn" data-btog="${id}">✕</button></div>`; }).join('')
     : '<p class="muted">None selected yet — the app chooses popular items with photos automatically.</p>';

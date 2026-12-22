@@ -11,14 +11,18 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   let el = $('#jts');
   const tpl = el ? el.cloneNode(true) : null;
-  let t0 = window.__jts0 || performance.now(), leaving = false, waitingFor = null;
+  let t0 = 0, leaving = false, waitingFor = null;   // t0: when the scene started to move (0 = it has not yet)
+  const OPEN = 3200;                                  // how long the opening plays before the app takes over
   const fast = document.documentElement.classList.contains('jts-fast');
   const ls = $('#loginScreen'), metaTC = $('meta[name=theme-color]');
   const tcPanel = window.__jtsTC || (metaTC && metaTC.content);
   const setTC = c => { if (metaTC && c) metaTC.content = c; };
 
-  function hold(ms) { const left = (fast || calm ? 250 : ms) - (performance.now() - t0); return left > 0 ? sleep(left) : Promise.resolve(); }
-  function gone() { if (el) el.remove(); el = null; leaving = false; waitingFor = null; }
+  async function hold(ms) {
+    if (!t0) { await window.__jtsGo; t0 = window.__jts0 || performance.now(); }
+    const left = (fast ? 700 : calm ? 250 : ms) - (performance.now() - t0); if (left > 0) await sleep(left);
+  }
+  function gone() { document.documentElement.classList.remove('jts-boot'); if (el) el.remove(); el = null; leaving = false; waitingFor = null; }
   const anim = (n, k, o) => (n && n.animate) ? n.animate(k, Object.assign({ fill: 'forwards', easing: 'cubic-bezier(.62,0,.18,1)' }, o)) : null;
 
   // logoTo: the logo that will be on screen afterwards. fold: the header the purple area turns into (or null: just fade)
@@ -32,8 +36,9 @@
     const from = logo.getBoundingClientRect(), to = logoTo.getBoundingClientRect(), D = 640;
     const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2), sc = to.width / from.width;
     logoTo.style.visibility = 'hidden';
-    root.querySelectorAll('.jts-t,.jts-load').forEach(n => anim(n, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 200 }));
-    root.querySelectorAll('.jts-drop').forEach(n => anim(n, [{ opacity: 1 }, { opacity: 0 }], { duration: 220 }));
+    const late = $('.jts-load', root); if (late) late.remove();   // the "slow network" note never flashes on the way out
+    root.querySelectorAll('.jts-t').forEach(n => anim(n, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 200 }));
+    root.querySelectorAll('.jts-drop,.jts-f').forEach(n => anim(n, [{ opacity: 1 }, { opacity: 0 }], { duration: 220 }));
     anim($('.jts-juice', root), [{ transform: 'translateY(0)' }, { transform: 'translateY(105%)' }], { duration: 460, easing: 'cubic-bezier(.5,0,.8,.4)' });
     const fly = anim(logo, [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${sc})` }], { duration: D });
     if (fold) {
@@ -58,7 +63,7 @@
       if (performance.now() - t > 9000) return leave(null);
       await sleep(60);
     }
-    await hold(el && el.classList.contains('cover') ? 800 : 1700);
+    await hold(el && el.classList.contains('cover') ? 1100 : OPEN);
     if (waitingFor !== 'cust') return;
     const rider = shown($('#jtr')), root = rider ? $('#jtr') : $('#cv2');
     if (!rider) { root.scrollTop = 0; root.classList.add('enter'); setTimeout(() => root.classList.remove('enter'), 1500); }
@@ -66,7 +71,7 @@
   }
   async function toLogin() {
     if (!el) return; waitingFor = 'login';
-    await hold(1700); if (waitingFor !== 'login') return;
+    await hold(OPEN); if (waitingFor !== 'login') return;
     ls.classList.remove('hidden'); ls.classList.add('jl-in'); setTimeout(() => ls.classList.remove('jl-in'), 1100);
     leave($('.jl-logo', ls), null);
   }
@@ -78,7 +83,7 @@
   // the same purple screen, shown briefly between "Continue" and the home page
   function cover(name) {
     if (el || !tpl) return;
-    el = tpl.cloneNode(true); el.classList.add('cover'); t0 = performance.now(); leaving = false;
+    el = tpl.cloneNode(true); el.classList.add('cover', 'go'); t0 = performance.now(); leaving = false;
     const big = $('.jts-n', el), small = $('.jts-o', el), first = String(name || '').trim().split(/\s+/)[0];
     if (big && first) big.textContent = 'Welcome, ' + first; if (small && first) small.textContent = 'Opening the menu';
     document.body.appendChild(el);

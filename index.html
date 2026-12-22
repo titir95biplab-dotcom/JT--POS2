@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="jts-boot">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Juice Therapy Majherhati - Smart POS</title>
+    <style>.jts-boot,.jts-boot body{background:#34194f!important}</style><!-- purple from the very first pixel; cv2/boot.js drops the class when the opening is over -->
     <meta name="theme-color" content="#070D1A">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="logo.png" type="image/png">
@@ -314,46 +315,53 @@ async function trackUserActivity(phone) {
 <body>
     <!-- Opening screen (cv2/boot.js decides when and how it leaves). Styled inline so it is the first thing painted. -->
     <style>
-    #jts{position:fixed;inset:0;z-index:100000;overflow:hidden;color:#fff;font-family:'Plus Jakarta Sans','Manrope',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;animation:jtsGone .4s 14s forwards}
+    #jts{position:fixed;inset:0;z-index:100000;overflow:hidden;color:#fff;font-family:'Plus Jakarta Sans','Manrope',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;animation:jtsGone .4s 18s forwards}
     #jts *{box-sizing:border-box}
+    #jts:not(.go) *{animation-play-state:paused!important}   /* waits on its first frame until the phone's own launch screen is out of the way */
     @keyframes jtsGone{to{opacity:0;visibility:hidden}}
     .jts-bg{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 108% -4%,rgba(224,85,162,.55) 0 150px,transparent 151px),radial-gradient(circle at -12% 46%,rgba(224,85,162,.16) 0 130px,transparent 131px),linear-gradient(160deg,#41205f,#2a1240)}
-    .jts-c{position:absolute;left:0;right:0;top:44%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center}
+    .jts-c{position:absolute;left:0;right:0;top:43%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;z-index:2;animation:jtsLift .8s cubic-bezier(.5,0,.15,1) .3s backwards}
+    @keyframes jtsLift{from{transform:translateY(calc(-50% + 7vh + 54px))}}   /* first frame: logo in the middle of the screen, where the launch screen shows it */
     .jts-w{position:relative;width:136px;height:136px}
     .jts-logo{width:136px;height:136px;position:relative;z-index:2}
-    .jts-disc{position:absolute;inset:0;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 22px 50px rgba(0,0,0,.42);animation:jtsPop .62s cubic-bezier(.3,1.55,.55,1) backwards}
+    .jts-disc{position:absolute;inset:0;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 22px 50px rgba(0,0,0,.42);animation:jtsPop .95s cubic-bezier(.4,0,.2,1) backwards}
     .jts-disc img{width:120px;height:120px;object-fit:contain}
     .jts-ring{position:absolute;z-index:1;inset:-9px;width:154px;height:154px;transform:rotate(-90deg)}
-    .jts-ring circle{fill:none;stroke:#e055a2;stroke-width:7;stroke-linecap:round;stroke-dasharray:460;stroke-dashoffset:0;animation:jtsRing .85s cubic-bezier(.6,0,.2,1) .18s backwards}
-    @keyframes jtsPop{from{transform:scale(.2);opacity:0}}
+    .jts-ring circle{fill:none;stroke:#e055a2;stroke-width:7;stroke-linecap:round;stroke-dasharray:460;stroke-dashoffset:0;animation:jtsRing 1s cubic-bezier(.6,0,.2,1) .45s backwards}
+    @keyframes jtsPop{0%{transform:scale(1.12)}28%{transform:scale(1.2,.84) translateY(8px)}55%{transform:scale(.93,1.1) translateY(-14px)}76%{transform:scale(1.05,.95)}100%{transform:none}}
     @keyframes jtsRing{from{stroke-dashoffset:460}}
-    .jts-drop{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;background:var(--c);transform:translate(var(--x),var(--y));animation:jtsDrop .8s cubic-bezier(.2,1.25,.4,1) .3s backwards,jtsBob 2.2s ease-in-out 1.1s infinite alternate}
+    .jts-drop{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;background:var(--c);transform:translate(var(--x),var(--y));animation:jtsDrop .85s cubic-bezier(.2,1.25,.4,1) .5s backwards,jtsBob 1.8s ease-in-out 1.35s infinite alternate}
     @keyframes jtsDrop{from{transform:translate(0,0) scale(0)}}
     @keyframes jtsBob{to{transform:translate(var(--x),calc(var(--y) - 9px))}}
     .jts-t{margin-top:32px;text-align:center}
     .jts-t span{display:block;overflow:hidden;padding:0 14px}
     .jts-t i{display:inline-block;font-style:normal;animation:jtsUp .6s cubic-bezier(.2,.9,.25,1) backwards}
-    .jts-n{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.25;animation-delay:.42s!important}
-    .jts-o{margin-top:7px;font-size:14px;font-weight:700;color:#f7b9d9;animation-delay:.54s!important}
+    .jts-n{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.25;animation-delay:1s!important}
+    .jts-o{margin-top:7px;font-size:14px;font-weight:700;color:#f7b9d9;animation-delay:1.2s!important}
     @keyframes jtsUp{from{transform:translateY(110%)}}
-    .jts-load{position:absolute;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));z-index:3;text-align:center;font-size:12.5px;font-weight:700;color:#fff;animation:jtsLate .4s 3.2s both}
+    .jts-load{position:absolute;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));z-index:3;text-align:center;font-size:12.5px;font-weight:700;color:#fff;animation:jtsLate .4s 5.5s both}
     @keyframes jtsLate{from{opacity:0}to{opacity:1}}
-    .jts-juice{position:absolute;left:0;right:0;bottom:0;height:23vh}
-    .jts-juice>div{position:absolute;inset:0;animation:jtsRise 1.15s cubic-bezier(.2,.8,.25,1) .1s backwards}
+    .jts-juice{position:absolute;left:0;right:0;bottom:0;height:27vh}
+    .jts-juice>div{position:absolute;inset:0;animation:jtsRise 1.7s cubic-bezier(.3,.7,.2,1) .25s backwards}
     @keyframes jtsRise{from{transform:translateY(105%)}}
     .jts-juice svg{position:absolute;left:0;bottom:0;width:200%;height:100%;animation:jtsWave 5.5s linear infinite}
     .jts-juice svg+svg{animation-duration:3.8s;animation-direction:reverse}
     @keyframes jtsWave{to{transform:translateX(-50%)}}
     .jts-juice b{position:absolute;bottom:0;left:var(--l);width:var(--s);height:var(--s);border-radius:50%;background:rgba(255,255,255,.35);animation:jtsBub var(--t) ease-in var(--d) infinite backwards}
     @keyframes jtsBub{from{transform:translateY(20px);opacity:0}25%{opacity:1}to{transform:translateY(-17vh);opacity:0}}
-    #jts.cover{animation:jtsIn .22s ease-out,jtsGone .4s 14s forwards}
+    #jts.cover{animation:jtsIn .22s ease-out,jtsGone .4s 18s forwards}
     @keyframes jtsIn{from{opacity:0}}
+    .jts-f{position:absolute;z-index:1;width:var(--w);height:var(--w);object-fit:contain;left:calc(50% + var(--x) - var(--w)/2);top:var(--y);transform:rotate(var(--r));filter:drop-shadow(0 12px 14px rgba(0,0,0,.35));animation:jtsFood .85s cubic-bezier(.2,1.2,.35,1) var(--d) backwards,jtsSway 1.9s ease-in-out calc(var(--d) + .85s) infinite alternate}
+    @keyframes jtsFood{from{transform:translate(var(--fx),60px) rotate(calc(var(--r)*-5)) scale(.3);opacity:0}}
+    @keyframes jtsSway{to{transform:translateY(-10px) rotate(calc(var(--r)*-1))}}
+    #jts.cover .jts-f{display:none}#jts.cover .jts-c{animation:none}
+    #jts.cover .jts-disc{animation:jtsPop2 .5s cubic-bezier(.3,1.5,.55,1) backwards}
+    @keyframes jtsPop2{from{transform:scale(.6);opacity:0}}
     #jts.cover .jts-n{animation-delay:.16s!important}#jts.cover .jts-o{animation-delay:.24s!important}#jts.cover .jts-drop{animation-delay:.12s,1s}#jts.cover .jts-ring circle{animation-delay:.05s}
-    .jts-fast .jts-disc,.jts-fast .jts-ring circle,.jts-fast .jts-drop,.jts-fast .jts-t i,.jts-fast .jts-juice>div{animation:none}
-    @media (prefers-reduced-motion:reduce){#jts .jts-bg *,#jts .jts-c *{animation:none!important}}
+    .jts-fast .jts-c,.jts-fast .jts-f,.jts-fast .jts-disc,.jts-fast .jts-ring circle,.jts-fast .jts-drop,.jts-fast .jts-t i,.jts-fast .jts-juice>div{animation:none}
+    @media (prefers-reduced-motion:reduce){#jts .jts-bg *,#jts .jts-c,#jts .jts-c *,#jts .jts-f{animation:none!important}}
     </style>
     <script>
-    window.__jts0 = performance.now();
     (function () { var m = document.querySelector('meta[name=theme-color]'); window.__jtsTC = m && m.content; if (m) m.content = '#34194f';
       // the app reloads itself once after an update: don't play the whole intro twice
       try { var l = +sessionStorage.getItem('jt_boot') || 0; if (Date.now() - l < 15000) document.documentElement.classList.add('jts-fast'); sessionStorage.setItem('jt_boot', Date.now()); } catch (e) {} })();
@@ -366,6 +374,10 @@ async function trackUserActivity(phone) {
                 <b style="--l:16%;--s:9px;--t:2.4s;--d:.9s"></b><b style="--l:38%;--s:6px;--t:2s;--d:1.4s"></b><b style="--l:62%;--s:11px;--t:2.8s;--d:1.1s"></b><b style="--l:83%;--s:7px;--t:2.2s;--d:1.8s"></b>
             </div></div>
         </div>
+        <img class="jts-f" src="cv2/ai/cats/stk_burger.webp" alt="" style="--w:88px;--x:-122px;--y:10%;--r:-9deg;--fx:-160px;--d:1.05s">
+        <img class="jts-f" src="cv2/ai/cats/stk_juice.webp" alt="" style="--w:92px;--x:118px;--y:13%;--r:8deg;--fx:160px;--d:1.2s">
+        <img class="jts-f" src="cv2/ai/cats/stk_pizza.webp" alt="" style="--w:84px;--x:-118px;--y:62%;--r:8deg;--fx:-160px;--d:1.35s">
+        <img class="jts-f" src="cv2/ai/cats/stk_momo.webp" alt="" style="--w:84px;--x:120px;--y:61%;--r:-8deg;--fx:160px;--d:1.5s">
         <div class="jts-c">
             <div class="jts-w">
                 <span class="jts-drop" style="--x:-104px;--y:-52px;--s:22px;--c:#ffb703"></span><span class="jts-drop" style="--x:98px;--y:-66px;--s:15px;--c:#7bd957"></span>
@@ -377,6 +389,18 @@ async function trackUserActivity(phone) {
         </div>
         <div class="jts-load">Getting things ready…</div>
     </div>
+    <script>
+    // Start the animation only when it can be seen. An installed app first shows the phone's own launch screen (logo on
+    // purple) and fades it out after our first paint; the scene waits on a matching first frame until then.
+    window.__jtsGo = new Promise(function (done) {
+        var el = document.getElementById('jts'), started = false, app = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+        function go() { if (started) return; started = true; window.__jts0 = performance.now(); el.classList.add('go'); done(); }
+        function painted() { setTimeout(function () { requestAnimationFrame(go); }, app ? 420 : 0); }
+        try { new PerformanceObserver(function (l) { if (l.getEntriesByName('first-contentful-paint').length) painted(); }).observe({ type: 'paint', buffered: true }); } catch (e) { painted(); }
+        setTimeout(go, 2500);
+        setTimeout(function () { document.documentElement.classList.remove('jts-boot'); }, 18500);
+    });
+    </script>
     <link rel="stylesheet" href="cv2/cv2.css">
     <link rel="stylesheet" href="cv2/boot.css">
 

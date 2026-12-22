@@ -60,19 +60,22 @@ self.addEventListener('notificationclick', (event) => {
 // single URL 404s, which silently kills offline caching. ('./kot.html' used to be
 // listed here and does not exist — the KOT app is a separate Firebase Hosting
 // deployment under 'kot app/'.)
-const CACHE_NAME = 'jt-majherhati-pos-v38';
+const CACHE_NAME = 'jt-majherhati-pos-v39';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './logo.png',
   './logo-192.png',
-  './logo-512.png'
+  './logo-512.png',
+  // the opening animation, login and customer app: on the phone already, so the app opens at once
+  './cv2/boot.css', './cv2/boot.js', './cv2/cv2.css', './cv2/cv2.js', './cv2/rider.js', './cv2/delivery.js',
+  './cv2/ai/cats/stk_burger.webp', './cv2/ai/cats/stk_juice.webp', './cv2/ai/cats/stk_pizza.webp', './cv2/ai/cats/stk_momo.webp'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE.map((u) => new Request(u, { cache: 'reload' }))))
   );
   self.skipWaiting();
 });
