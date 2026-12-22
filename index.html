@@ -230,6 +230,15 @@ async function trackUserActivity(phone) {
         /* Tabs */
         .tabs { display: flex; gap: 10px; margin-bottom: 15px; overflow-x: auto; padding-bottom: 5px; }
         .tab-btn { flex: 1; white-space: nowrap; }
+        /* Admin tabs wrap into a grid on phones instead of running off-screen (owner, 22 Dec 2026) */
+        @media (max-width: 700px) {
+            .adm-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; overflow: visible; }
+            .adm-tabs .tab-btn { padding: 8px 4px; font-size: 0.78rem; white-space: normal; line-height: 1.2; }
+            .dash-range { flex-wrap: wrap; }
+            .dash-range .btn { flex: 1 1 28%; }
+            .dash-dates > div { flex: 1 1 0; min-width: 0; }
+            .dash-dates input[type=date] { width: 100%; min-width: 0; font-size: 0.85rem; padding: 8px 6px; }
+        }
         .tab-btn.active { background: var(--primary); color: #070D1A; font-weight: 700; }
 
         /* Order Cards */
@@ -384,7 +393,7 @@ async function trackUserActivity(phone) {
             </div>
         </header>
         <div class="app-layout">
-            <div class="tabs">
+            <div class="tabs adm-tabs">
                 <button class="btn btn-secondary tab-btn active" onclick="switchAdminTab('dashboard')" id="btn-adm-dashboard">📊 Analytics</button>
                 <button class="btn btn-secondary tab-btn" onclick="switchAdminTab('menu')" id="btn-adm-menu">🍔 Menu</button>
                 <button class="btn btn-secondary tab-btn" onclick="switchAdminTab('orders')" id="btn-adm-orders">📜 Orders</button>
@@ -720,14 +729,14 @@ async function trackUserActivity(phone) {
             <div id="adm-view-dashboard">
     <div class="card">
         <h3>Sales Analytics</h3>
-        <div class="flex gap-2" style="margin: 15px 0 5px 0;">
+        <div class="flex gap-2 dash-range" style="margin: 15px 0 5px 0;">
     <button class="btn btn-sm btn-secondary" onclick="setDashboardRange('today')">Today</button>
     <button class="btn btn-sm btn-secondary" onclick="setDashboardRange('yesterday')">Yesterday</button>
     <button class="btn btn-sm btn-secondary" onclick="setDashboardRange('last7')">Last 7 Days</button>
     <button class="btn btn-sm btn-secondary" onclick="setDashboardRange('last30')">Last 30 Days</button>
     <button class="btn btn-sm btn-secondary" onclick="setDashboardRange('thismonth')">This Month</button>
 </div>
-        <div class="flex gap-2" style="margin: 15px 0; align-items: flex-end;">
+        <div class="flex gap-2 dash-dates" style="margin: 15px 0; align-items: flex-end;">
             <div>
                 <label class="text-muted" style="font-size:0.8rem;">From</label>
                 <input type="date" id="dashStart" class="input" style="margin:0;">
@@ -1240,10 +1249,12 @@ async function trackUserActivity(phone) {
             <h2 id="infoStoreName" style="color:var(--primary); margin-bottom:5px;">Juice Therapy</h2>
             <p id="infoAddress" class="text-muted" style="font-size:0.9rem; margin-bottom:5px;"></p>
             <div class="flex gap-2" style="font-size:0.85rem; color:#aaa;">
-                <span>🕒 <span id="infoTiming">--:-- to --:--</span></span>
+                <span>🕒 Outlet Time: <span id="infoTiming">--:-- to --:--</span></span>
                 <span>•</span>
                 <span id="infoStatus" style="font-weight:bold; color:var(--success);">OPEN</span>
             </div>
+            <div style="font-size:0.85rem; color:#aaa; margin-top:4px;">🛵 Home Delivery Time: <b style="color:#e5e7eb;">12:30 PM - 9:30 PM</b></div>
+            <div style="display:inline-block; margin-top:8px; padding:5px 10px; border-radius:999px; background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.45); color:#4ade80; font-size:0.8rem; font-weight:700;">🎉 FREE Home Delivery on orders above ₹200</div>
         </div>
     </div>
 
