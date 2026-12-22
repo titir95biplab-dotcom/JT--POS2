@@ -64,13 +64,28 @@
         <div class="bestW"><h2 class="sec">Bestsellers</h2><div class="hscroll best-row"></div></div>
         <h2 class="sec menuT">Full menu</h2><div class="list"></div>
       </div>
-      <div class="pane" data-p="orders"><div class="pg"><h1>Your orders</h1><div class="hist"></div></div></div>
-      <div class="pane" data-p="rewards"><div class="pg"><h1>Rewards</h1><div class="pts"><span>Bonus points</span><b class="ptsN">0</b><small>1 point = ₹1 off on dine-in / takeaway orders</small></div>
-        <div class="box"><b>How to earn</b><div class="note" style="margin-top:6px">Every order you place earns bonus points. Use them from the cart when you order for dine-in or takeaway.</div></div></div></div>
+      <div class="pane" data-p="orders"><div class="pg"><h1>Your orders</h1>
+        <div class="seg oseg"><button class="on" data-of="active">Ongoing</button><button data-of="past">Past orders</button></div>
+        <div class="olist"><div class="empty">Loading your orders…</div></div></div></div>
+      <div class="pane" data-p="rewards"><div class="pg"><h1>Rewards</h1>
+        <div class="pts"><div class="ptsTop"><span>Your bonus points</span><span class="ptsTag">₹1 = 1 point</span></div><b class="ptsN">0</b>
+          <div class="ptsExp"></div><button class="ptsUse" data-tab="home">Use on your next dine-in order →</button></div>
+        <div class="stats"><div><b class="stO">0</b><span>Orders</span></div><div><b class="stE">0</b><span>Points earned</span></div><div><b class="stS">0</b><span>Ongoing</span></div></div>
+        <h2 class="sec" style="margin:18px 0 10px">How it works</h2>
+        <div class="how"><div><i>🍽️</i><b>Order dine-in or takeaway</b><span>Every completed order earns 5% back as bonus points.</span></div>
+          <div><i>⏳</i><b>Use within 7 days</b><span>Each bonus is valid for 7 days. Oldest points are used first.</span></div>
+          <div><i>🛒</i><b>Redeem in the cart</b><span>Type the points in the cart — 1 point = ₹1 off. The counter confirms it.</span></div>
+          <div><i>🛵</i><b>Home delivery</b><span>Delivery orders don't earn or use points, but get free delivery above ₹200.</span></div></div>
+        <div class="lots"></div></div></div>
       <div class="pane" data-p="profile"><div class="pg"><h1>Profile</h1>
-        <div class="box"><b class="pName"></b><div class="note pPhone"></div></div>
-        <div class="box" data-act="loc" style="cursor:pointer"><b>📍 Saved delivery location</b><div class="note addr"></div></div>
-        <div class="box outletBox"></div>
+        <div class="me"><div class="av"></div><div><b class="pName"></b><div class="note pPhone"></div></div></div>
+        <div class="menuL">
+          <button data-act="loc"><i>📍</i><span><b>Delivery location</b><small class="addr"></small></span><em>›</em></button>
+          <button data-tab="orders"><i>🧾</i><span><b>Your orders</b><small>Track & reorder</small></span><em>›</em></button>
+          <button data-tab="rewards"><i>🎁</i><span><b>Rewards</b><small class="pPts"></small></span><em>›</em></button>
+          <button data-act="install" class="instRow" hidden><i>📲</i><span><b>Install the app</b><small>Order faster from your home screen</small></span><em>›</em></button>
+        </div>
+        <div class="outletCard"></div>
         <button class="cta ghost" data-act="logout">Logout</button></div></div>
     </div>
     <button class="cartbar"><div><span class="cbI"></span><small class="cbH"></small></div><div>View cart →</div></button>
@@ -85,16 +100,18 @@
     <div class="sheet" data-s="item"><div class="in"></div></div>
     <div class="toast"></div>`;
     document.body.appendChild(d);
-    // Existing order-history list (kept live by loadCustomerHistory) is moved in, not re-implemented.
-    const h = document.getElementById('custHistoryList'); if (h) d.querySelector('.hist').appendChild(h);
     d.addEventListener('click', onClick);
     d.querySelector('.search input').addEventListener('input', e => { cv.q = e.target.value.trim().toLowerCase(); renderList(); });
   }
 
   function onClick(e) {
-    const t = e.target.closest('[data-inc],[data-dec],[data-tab],[data-act],[data-cat],[data-close],[data-item],.cartbar,.sheet');
+    const t = e.target.closest('[data-of],[data-edit],[data-resend],[data-again],[data-inc],[data-dec],[data-tab],[data-act],[data-cat],[data-close],[data-item],.cartbar,.sheet');
     if (!t) return;
     if (t.classList.contains('sheet')) { if (e.target === t) t.classList.remove('on'); return; }
+    if (t.dataset.of) { cv.of = t.dataset.of; document.querySelectorAll('#cv2 .oseg button').forEach(b => b.classList.toggle('on', b === t)); return renderOrders(); }
+    if (t.dataset.edit) return window.editCustomerOrder(t.dataset.edit);
+    if (t.dataset.resend) return window.resendDeliveryDetails(t.dataset.resend);
+    if (t.dataset.again) return orderAgain(t.dataset.again);
     if (t.dataset.inc) { e.stopPropagation(); return inc(t.dataset.inc); }
     if (t.dataset.dec) { e.stopPropagation(); return window.updateQty(t.dataset.dec, -1); }
     if (t.dataset.tab) return tab(t.dataset.tab);
@@ -107,6 +124,8 @@
     else if (a === 'gps') gps();
     else if (a === 'saveLoc') saveLoc();
     else if (a === 'call') window.contactStore ? contactStore('call') : (location.href = 'tel:' + (S().phone || ''));
+    else if (a === 'wa') window.contactStore ? contactStore('whatsapp') : window.open('https://wa.me/91' + (S().phone || ''), '_blank');
+    else if (a === 'map') { const o = outletLL(); window.open(o ? `https://maps.google.com/?q=${o[0]},${o[1]}` : 'https://maps.google.com/?q=' + encodeURIComponent(S().address || 'Juice Therapy'), '_blank'); }
     else if (a === 'install') { const b = ['pwaInstallBtn', 'iosInstallBtn'].map(id => document.getElementById(id)).find(b => b && !b.classList.contains('hidden')); b && b.click(); }
     else if (a === 'logout') { stop(); window.logout && logout(); }
     else if (a === 'type') { window.setCustOrderType(t.dataset.v); openCart(); }
@@ -124,7 +143,8 @@
     cv.tab = t;
     document.querySelectorAll('#cv2 .pane').forEach(p => p.classList.toggle('on', p.dataset.p === t));
     document.querySelectorAll('#cv2 .nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-    if (t === 'rewards' && typeof refreshCustomerPoints === 'function') refreshCustomerPoints();
+    if (t === 'rewards') loadRewards();
+    if (t === 'orders') renderOrders();
     $('#cv2').scrollTop = 0; renderBar();
   }
 
@@ -136,9 +156,14 @@
     const min = (typeof s.minOrderValue === 'number') ? s.minOrderValue : 200;
     $('#cv2 .status').innerHTML = `<span class="chip ${open ? 'ok' : 'bad'}">● ${open ? 'OPEN' : 'CLOSED'}${t1 && t2 ? ' · ' + t1 + ' – ' + t2 : ''}</span><span class="chip">🛵 Delivery ${esc(o.deliveryTime)}</span>${min > 0 ? `<span class="chip">🎉 Free delivery above ₹${min}</span>` : ''}`;
     const nm = $('#cv2 .pName'); if (nm) { nm.textContent = (STATE.user && STATE.user.name) || ''; $('#cv2 .pPhone').textContent = '+91 ' + ((STATE.user && STATE.user.phone) || ''); }
-    $('#cv2 .inst').hidden = !['pwaInstallBtn', 'iosInstallBtn'].some(id => { const b = document.getElementById(id); return b && !b.classList.contains('hidden'); });
+    const canInst = ['pwaInstallBtn', 'iosInstallBtn'].some(id => { const b = document.getElementById(id); return b && !b.classList.contains('hidden'); });
+    $('#cv2 .inst').hidden = !canInst; $('#cv2 .instRow').hidden = !canInst;
+    const nm0 = ((STATE.user && STATE.user.name) || '?').trim(); $('#cv2 .av').textContent = nm0.charAt(0).toUpperCase();
+    $('#cv2 .pPts').textContent = `${STATE.custAvailPoints || 0} bonus points`;
     $('#cv2 .ptsN').textContent = STATE.custAvailPoints || 0;
-    $('#cv2 .outletBox').innerHTML = `<b>${esc(s.name || 'Juice Therapy')}</b><div class="note">${esc(s.address || '')}</div><div class="note" style="margin-top:4px">🕒 ${t1 && t2 ? t1 + ' – ' + t2 : ''} · 🛵 ${esc(o.deliveryTime)}</div>`;
+    $('#cv2 .outletCard').innerHTML = `<div class="oc1"><div class="ocI">🧃</div><div><b>${esc(s.name || 'Juice Therapy')}</b><div class="note">${esc(s.address || '')}</div></div></div>
+      <div class="oc2"><span>🕒 ${t1 && t2 ? t1 + ' – ' + t2 : '—'}</span><span>🛵 ${esc(o.deliveryTime)}</span></div>
+      <div class="oc3"><button data-act="call">📞 Call</button><button data-act="wa">💬 WhatsApp</button><button data-act="map">🧭 Directions</button></div>`;
   }
   function renderBanners() {
     const s = S(), min = (typeof s.minOrderValue === 'number') ? s.minOrderValue : 200;
@@ -232,6 +257,8 @@
       const L = loc(); if (!L) { toast('Please set your delivery location'); return openLoc(); }
       const o = outletLL(); if (o && km(o, [L.lat, L.lng]) > radiusKm()) return toast(`Sorry, we deliver within ${radiusKm()} km only. Please call the outlet.`);
       STATE.custDeliveryLoc = L;
+      // Backup copy on the customer record, so the outlet can still forward the pin if the order doc lacks it.
+      try { const { doc, updateDoc } = window.firebaseModules; updateDoc(doc(window.db, 'customers', STATE.user.phone), { lastDeliveryLoc: Object.assign({ at: Date.now() }, L) }).catch(() => {}); } catch (e) { }
     } else STATE.custDeliveryLoc = null;
     const btn = $('#cv2 [data-act=place]'); if (btn) { btn.disabled = true; btn.textContent = 'Placing order…'; }
     await window.placeCustomerOrder();
@@ -289,6 +316,90 @@
     toast('Delivery location saved');
   }
 
+  /* ---------- orders ---------- */
+  const ST = { requested: ['⏳', 'Waiting for outlet', 'st-req'], pending: ['👨‍🍳', 'Preparing', 'st-prep'], completed: ['✅', 'Completed', 'st-done'], cancelled: ['✖', 'Cancelled', 'st-can'], rejected: ['✖', 'Rejected', 'st-can'] };
+  // Delivery orders follow the outlet's delivery stage (dStage) once it is set; others follow the order status.
+  // Kitchen (KOT) starting the order = "preparing", even if the outlet did not tap it.
+  const kotOn = o => o.kotStatus === 'preparing' || o.kotStatus === 'completed';
+  const dEff = o => (kotOn(o) && !['preparing', 'out', 'delivered'].includes(o.dStage)) ? 'preparing' : o.dStage;
+  const isActive = o => o.status === 'cancelled' || o.status === 'rejected' ? false
+    : (o.orderType === 'delivery' && dEff(o)) ? dEff(o) !== 'delivered'
+    : (o.status === 'requested' || o.status === 'pending');
+  const DST = { confirmed: ['✅', 'Confirmed', 'st-prep'], preparing: ['👨‍🍳', 'Preparing your food', 'st-prep'], out: ['🛵', 'Out for delivery', 'st-out'], delivered: ['📦', 'Delivered', 'st-done'] };
+  function listenOrders() {
+    const { collection, query, where, onSnapshot } = window.firebaseModules;
+    if (cv.ounsub) cv.ounsub();
+    cv.orders = null;
+    cv.ounsub = onSnapshot(query(collection(window.db, 'orders'), where('phone', '==', STATE.user.phone)), snap => {
+      cv.orders = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.timestamp && b.timestamp.seconds) || 9e9) - ((a.timestamp && a.timestamp.seconds) || 9e9));
+      if (cv.of == null) cv.of = cv.orders.some(isActive) ? 'active' : 'past';
+      document.querySelectorAll('#cv2 .oseg button').forEach(b => b.classList.toggle('on', b.dataset.of === cv.of));
+      renderOrders(); renderStats();
+    }, () => { $('#cv2 .olist').innerHTML = '<div class="empty">Could not load orders. Check internet.</div>'; });
+  }
+  function when(o) {
+    if (!o.timestamp) return 'Just now';
+    const d = o.timestamp.toDate(), now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
+    const tm = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return 'Today, ' + tm;
+    if (d.toDateString() === y.toDateString()) return 'Yesterday, ' + tm;
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + tm;
+  }
+  function renderOrders() {
+    const box = $('#cv2 .olist'); if (!box || !cv.orders) return;
+    const all = cv.orders, list = all.filter(o => (cv.of === 'active') === isActive(o));
+    if (!all.length) { box.innerHTML = `<div class="oEmpty"><div>🧃</div><b>No orders yet</b><span>Your first order is just a few taps away.</span><button class="cta" data-tab="home">Browse the menu</button></div>`; return; }
+    if (!list.length) { box.innerHTML = `<div class="oEmpty"><div>${cv.of === 'active' ? '🛵' : '🧾'}</div><b>${cv.of === 'active' ? 'No ongoing orders' : 'No past orders yet'}</b><button class="cta ghost" data-tab="home">Order something</button></div>`; return; }
+    const menu = items();
+    box.innerHTML = list.map(o => {
+      const del = o.orderType === 'delivery', st = (del && dEff(o) && DST[dEff(o)] && o.status !== 'cancelled') ? DST[dEff(o)] : (!del && o.status === 'pending' && kotOn(o)) ? (o.kotStatus === 'completed' ? ['🍽️', 'Ready', 'st-done'] : ['👨‍🍳', 'Preparing', 'st-prep']) : (ST[o.status] || ['•', o.status || '', 'st-prep']);
+      const its = o.items || [], thumbs = its.slice(0, 3).map(i => { const m = menu.find(x => x.id === i.id) || i; return `<span class="ot" style="${(m.images || [])[0] ? `background-image:url('${esc(img(m.images[0], 120))}')` : `background:${bgOf(i.name)}`}">${(m.images || [])[0] ? '' : emo(i.category || m.category)}</span>`; }).join('');
+      const steps = del ? ['Placed', 'Confirmed', 'Preparing', 'On the way', 'Delivered'] : ['Sent', 'Preparing', 'Served'];
+      const lvl = del ? (dEff(o) ? ({ confirmed: 1, preparing: 2, out: 3, delivered: 4 })[dEff(o)] : (o.status === 'requested' ? 0 : 1))
+        : (o.status === 'requested' ? 0 : o.status === 'pending' ? 1 : 2);
+      const eta = (del && o.etaAt && isActive(o)) ? `<div class="eta">⏱ Arriving by <b>${new Date(o.etaAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</b> <span>(~${o.etaMin} min)</span></div>` : '';
+      const track = isActive(o) ? `<div class="trk">${steps.map((x, k) => `<span class="${k <= lvl ? 'on' : ''}"><i></i>${x}</span>`).join('')}</div>${eta}` : '';
+      const btns = [];
+      if (o.status === 'requested') btns.push(`<button data-edit="${o.id}">✏️ Edit order</button>`);
+      if (del && isActive(o) && dEff(o) !== 'out') btns.push(`<button class="wa" data-resend="${o.id}">📍 Send location on WhatsApp</button>`);
+      if (!isActive(o)) btns.push(`<button data-again="${o.id}">↻ Order again</button>`);
+      return `<div class="oc"><div class="oh"><div class="ots">${thumbs}</div><div class="om"><b>${del ? '🛵 Home delivery' : '🍽️ Dine-in / Takeaway'}</b><span>${when(o)}</span></div><div class="oamt">₹${o.total}</div></div>
+        <div class="ost ${st[2]}">${st[0]} ${st[1]}</div>${track}
+        <div class="oi">${its.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div>
+        ${btns.length ? `<div class="ob">${btns.join('')}</div>` : ''}</div>`;
+    }).join('');
+  }
+  function orderAgain(id) {
+    const o = (cv.orders || []).find(x => x.id === id); if (!o) return;
+    if (STATE.custEditingOrderId) return toast('Finish editing your current order first');
+    const menu = items(); let added = 0, missing = 0;
+    (o.items || []).forEach(i => { const m = menu.find(x => x.id === i.id); if (!m) { missing++; return; } for (let k = 0; k < (i.qty || 1); k++) window.addToCart(m.id); added++; });
+    if (!added) return toast('These items are not on the menu now');
+    window.setCustOrderType(o.orderType === 'delivery' ? 'delivery' : 'dine-in');
+    tab('home'); openCart(); if (missing) toast(`${missing} item(s) are not available now`);
+  }
+
+  /* ---------- rewards ---------- */
+  function renderStats() {
+    const done = (cv.orders || []).filter(o => o.status === 'completed');
+    $('#cv2 .stO').textContent = done.length;
+    $('#cv2 .stE').textContent = done.filter(o => o.orderType !== 'delivery').reduce((s, o) => s + Math.floor((o.total || 0) * 0.05), 0);
+    $('#cv2 .stS').textContent = (cv.orders || []).filter(isActive).length;
+  }
+  async function loadRewards() {
+    renderStats();
+    try {
+      const { doc, getDoc } = window.firebaseModules;
+      const snap = await getDoc(doc(window.db, 'customers', STATE.user.phone)); if (!snap.exists()) return;
+      const { lots, available } = window.reconcilePointLots(snap.data());
+      STATE.custAvailPoints = available; $('#cv2 .ptsN').textContent = available;
+      const soon = lots.filter(l => l.expiresAt < 4e12).sort((a, b) => a.expiresAt - b.expiresAt);
+      const d = ms => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      $('#cv2 .ptsExp').textContent = soon.length ? `⏳ ${soon[0].amount} points expire on ${d(soon[0].expiresAt)}` : (available ? 'Your points are ready to use' : 'Order dine-in or takeaway to start earning');
+      $('#cv2 .lots').innerHTML = lots.length ? `<h2 class="sec" style="margin:18px 0 10px">Your points</h2><div class="lotL">${lots.sort((a, b) => a.expiresAt - b.expiresAt).map(l => `<div><b>+${l.amount}</b><span>${l.expiresAt < 4e12 ? 'Valid till ' + d(l.expiresAt) : 'No expiry'}</span></div>`).join('')}</div>` : '';
+    } catch (e) { /* offline — keep the last known balance */ }
+  }
+
   /* ---------- wiring ---------- */
   function listenApp() {
     const { doc, onSnapshot } = window.firebaseModules;
@@ -305,9 +416,9 @@
     }
     $('#cv2').style.display = ''; document.body.classList.add('cv2on');
     cv.started = true; cv.tab = 'home';
-    listenApp(); renderBanners(); renderAll(); tab('home');
+    listenApp(); listenOrders(); renderBanners(); renderAll(); tab('home');
   }
-  function stop() { cv.started = false; cv.unsub && cv.unsub(); const d = $('#cv2'); if (d) d.style.display = 'none'; document.body.classList.remove('cv2on'); }
+  function stop() { cv.started = false; cv.unsub && cv.unsub(); cv.ounsub && cv.ounsub(); cv.ounsub = null; cv.of = null; const d = $('#cv2'); if (d) d.style.display = 'none'; document.body.classList.remove('cv2on'); }
   window.cv2 = { start, stop, openLoc, toast };
 })();
 // cv2.js is deferred: if a saved customer session was restored before it loaded, start now.

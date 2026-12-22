@@ -3,6 +3,7 @@
 <title>Customer App Studio · Juice Therapy</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="logo-192.png">
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed");</script>
 <style>
 :root{--bg:#f6f3ef;--ink:#1f1a17;--mut:#776d64;--line:#e6ddd3;--brand:#ff5a1f;--leaf:#1f9d55;--card:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -41,6 +42,7 @@ label{font-weight:700;font-size:12.5px;display:block;margin:8px 0 3px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1a17;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:30}
 .bar{height:6px;background:#eee;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--leaf);width:0}
 .chk{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 0}.chk input{width:auto}
+.embed header{position:sticky;background:#fff;border-bottom:1px solid var(--line);padding:10px 12px}.embed header>b,.embed header>small{display:none}.embed nav{margin-left:0}.embed nav button{background:#efe7df;color:var(--ink)}.embed nav button.on{background:var(--brand);color:#fff}.embed main{padding:12px}.embed #gate{margin:30px auto}.embed #gate a{display:none}
 </style></head><body>
 <header><b>🧃 Customer App Studio</b><small id="outletName"></small>
   <nav><button data-t="items" class="on">Item photos</button><button data-t="banners">Banners</button><button data-t="cats">Categories & Bestsellers</button><button data-t="settings">Settings</button></nav></header>
@@ -111,7 +113,7 @@ let MENU = [], CATS = [], APPD = {}, user = null;
 const appRef = doc(db, 'settings', 'customerApp');
 
 onAuthStateChanged(auth, async u => {
-  if (!u) { $('#gateMsg').innerHTML = 'Please open the main app and log in as <b>admin</b> on this phone/computer, then come back to this page.'; return; }
+  if (!u) { $('#gateMsg').innerHTML = document.documentElement.classList.contains('embed') ? 'Admin login not found — please log out and log in again.' : 'Please open the main app and log in as <b>admin</b> on this phone/computer, then come back to this page.'; return; }
   try {
     const s = await getDoc(doc(db, 'staff', u.uid));
     if (!s.exists() || s.data().role !== 'admin') { $('#gateMsg').textContent = 'This login is not an admin.'; return; }
