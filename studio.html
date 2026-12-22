@@ -32,6 +32,11 @@ label{font-weight:700;font-size:12.5px;display:block;margin:8px 0 3px}
 .bnp h3{margin:0;font-size:clamp(16px,3.4vw,30px);max-width:66%;line-height:1.1}.bnp p{margin:6px 0 0;max-width:66%;opacity:.95;font-size:clamp(11px,1.8vw,15px)}
 .bnp .tag{position:absolute;top:8%;left:6%;font-size:11px;font-weight:800;letter-spacing:.08em;background:rgba(255,255,255,.25);padding:4px 9px;border-radius:999px}
 .pills{display:flex;gap:6px;flex-wrap:wrap;max-height:160px;overflow:auto;padding:4px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.bitem{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:7px;cursor:pointer;font:inherit}
+.bitem.on{border-color:var(--brand);background:#fff6fa}.bitem span:not(.bth){flex:1;min-width:0}.bitem b{display:block;font-size:13px}.bitem small{color:#8a7f88;font-size:11px}.bitem em{font-style:normal;font-size:18px}
+.bth{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background:#f3ece6 center/cover;display:grid;place-items:center;font-size:20px}
+.bsel{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.bsel b{flex:1;font-size:13.5px}.bsel .btn{padding:5px 10px}
 .pill{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;background:#fff}.pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:center;justify-content:center;padding:14px}.modal.on{display:flex}
 .modal .in{background:#fff;border-radius:16px;padding:16px;max-width:760px;width:100%;max-height:94vh;overflow:auto}
@@ -45,13 +50,18 @@ label{font-weight:700;font-size:12.5px;display:block;margin:8px 0 3px}
 .embed header{position:sticky;background:#fff;border-bottom:1px solid var(--line);padding:10px 12px}.embed header>b,.embed header>small{display:none}.embed nav{margin-left:0}.embed nav button{background:#efe7df;color:var(--ink)}.embed nav button.on{background:var(--brand);color:#fff}.embed main{padding:12px}.embed #gate{margin:30px auto}.embed #gate a{display:none}
 </style></head><body>
 <header><b>🧃 Customer App Studio</b><small id="outletName"></small>
-  <nav><button data-t="items" class="on">Item photos</button><button data-t="banners">Banners</button><button data-t="cats">Categories & Bestsellers</button><button data-t="settings">Settings</button></nav></header>
+  <nav><button data-t="items" class="on">Item photos</button><button data-t="best">⭐ Bestsellers</button><button data-t="banners">Banners</button><button data-t="cats">Categories</button><button data-t="settings">Settings</button></nav></header>
 <div id="gate" class="card"><h2>Admin login needed</h2><p class="muted" id="gateMsg">Checking login…</p><a class="btn p" href="./">Open the main app</a></div>
 <main id="main" hidden>
   <section data-s="items">
     <div class="card"><b>How it works</b><div class="muted">1) Tap <b>ChatGPT</b> → the exact prompt is copied and ChatGPT opens. Paste (it may already be filled) and generate. Download the picture.<br>2) Tap <b>＋ Photo</b> and pick that picture (or any real photo). Crop it, and it is shrunk to a small square and saved to Drive. One item can have many photos — the green-ringed one is the cover; ★ makes a photo the cover.</div>
       <div class="row" style="margin-top:10px"><input id="itemQ" placeholder="Search items…" style="max-width:260px"><select id="itemCat" style="max-width:220px"></select><select id="itemF" style="max-width:180px"><option value="">All items</option><option value="none">Without photo</option><option value="has">With photo</option></select><span class="muted" id="itemStat"></span></div></div>
     <div class="grid" id="itemGrid"></div>
+  </section>
+  <section data-s="best" hidden>
+    <div class="card"><b>⭐ Bestsellers on the customer app</b><div class="muted">Tap an item to add or remove it (up to 10). They show in this order in the “Bestsellers” row and get a ★ Bestseller tag in the menu. Nothing selected → the app picks popular items with photos by itself. Saved instantly.</div>
+      <div id="bestSel" style="margin-top:10px"></div></div>
+    <div class="card"><div class="row" style="align-items:center;justify-content:space-between"><b>All items</b><input id="bestQ" placeholder="Search items…" style="max-width:220px;margin:0"></div><div id="bestList" class="bgrid" style="margin-top:10px"></div></div>
   </section>
   <section data-s="banners" hidden>
     <div class="two">
@@ -75,7 +85,6 @@ label{font-weight:700;font-size:12.5px;display:block;margin:8px 0 3px}
   </section>
   <section data-s="cats" hidden>
     <div class="card"><b>Category photos</b><div class="muted">Round pictures in “What's on your mind?”. Without a photo, an emoji is shown.</div><div class="grid" id="catGrid" style="margin-top:10px"></div></div>
-    <div class="card"><b>Bestsellers row</b><div class="muted">Tick up to 10 items. If fewer than 3 are ticked, items that have photos are shown.</div><div id="bestBox" class="pills" style="max-height:260px;margin-top:8px"></div><div class="row" style="margin-top:8px"><button class="btn p" id="bestSave">Save bestsellers</button></div></div>
   </section>
   <section data-s="settings" hidden>
     <div class="card" style="max-width:520px"><b>Delivery</b>
@@ -119,7 +128,9 @@ const appRef = doc(db, 'settings', 'customerApp');
 
 onAuthStateChanged(auth, async u => {
   if (!u) { $('#gateMsg').innerHTML = document.documentElement.classList.contains('embed') ? 'Admin login not found — please log out and log in again.' : 'Please open the main app and log in as <b>admin</b> on this phone/computer, then come back to this page.'; return; }
-  try {
+  // same rule as ADMIN_EMAILS in index.html (Birati's admin has no staff document); Firestore rules still decide every save
+  const byMail = ['admin@jt.com', 'titir95biplab@gmail.com'].includes(String(u.email || '').trim().toLowerCase());
+  if (!byMail) try {
     const s = await getDoc(doc(db, 'staff', u.uid));
     if (!s.exists() || s.data().role !== 'admin') { $('#gateMsg').textContent = 'This login is not an admin.'; return; }
   } catch (e) { $('#gateMsg').textContent = 'Could not check admin: ' + e.message; return; }
@@ -127,9 +138,9 @@ onAuthStateChanged(auth, async u => {
 });
 
 function boot() {
-  onSnapshot(collection(db, 'menu'), s => { MENU = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || '')); renderItems(); renderBannerForm(); renderCats(); });
+  onSnapshot(collection(db, 'menu'), s => { MENU = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || '')); renderItems(); renderBannerForm(); renderCats(); renderBest(); });
   onSnapshot(collection(db, 'categories'), s => { CATS = s.docs.map(d => (d.data().name || '').trim()).filter(Boolean); renderItems(); renderCats(); renderBannerForm(); });
-  onSnapshot(appRef, s => { APPD = s.exists() ? s.data() : {}; renderBanners(); renderCats(); $('#radius').value = APPD.deliveryRadiusKm || 5; });
+  onSnapshot(appRef, s => { APPD = s.exists() ? s.data() : {}; renderBanners(); renderCats(); renderBest(); renderItems(); $('#radius').value = APPD.deliveryRadiusKm || 5; });
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('main section').forEach(s => s.hidden = s.dataset.s !== b.dataset.t); });
 const catsAll = () => { const c = [...CATS]; MENU.forEach(m => { const k = (m.category || '').trim(); if (k && !c.includes(k)) c.push(k); }); return c.filter(x => !/packag/i.test(x)); };
@@ -220,7 +231,7 @@ function renderItems() {
     <div class="ims">${(i.images || []).map((u, k) => `<div class="th ${k ? '' : 'cover'}" style="background-image:url('${esc(img(u, 160))}')"><button class="x" data-del="${i.id}" data-k="${k}" title="Remove">✕</button>${k ? `<button class="s" data-cov="${i.id}" data-k="${k}" title="Make cover">★</button>` : ''}</div>`).join('') || (aiOf(i) ? (i.noAiPhoto ? `<span class="muted">Ready-made photo hidden</span> <button class="btn" data-aion="${i.id}">Show it</button>`
       : `<div class="th cover" style="background-image:url('${esc(aiOf(i))}')"><span style="position:absolute;left:4px;bottom:4px;background:#34194f;color:#fff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:5px">AUTO</span><button class="x" data-aioff="${i.id}" title="Hide this ready-made photo">✕</button></div><span class="muted" style="font-size:12px">Shown until you add your own photo</span>`)
       : '<span class="muted">No photo yet</span>')}</div>
-    <div class="row"><button class="btn g" data-gpt="${i.id}">ChatGPT</button><button class="btn p" data-add="${i.id}">＋ Photo</button></div></div>`).join('') || '<p class="muted">No items</p>';
+    <div class="row"><button class="btn g" data-gpt="${i.id}">ChatGPT</button><button class="btn p" data-add="${i.id}">＋ Photo</button><button class="btn ${(APPD.bestsellers || []).includes(i.id) ? 'p' : ''}" data-btog="${i.id}">${(APPD.bestsellers || []).includes(i.id) ? '⭐ Bestseller' : '☆ Bestseller'}</button></div></div>`).join('') || '<p class="muted">No items</p>';
 }
 ['itemQ', 'itemCat', 'itemF'].forEach(id => $('#' + id).addEventListener('input', renderItems));
 const addPhotos = i => pick({ kind: 'items', name: i.name, title: i.name, w: 800, h: 800, multi: true, done: async urls => { await updateDoc(doc(db, 'menu', i.id), { images: arrayUnion(...urls) }); toast(`${urls.length} photo(s) saved`); } });
@@ -275,20 +286,42 @@ $('#bList').onclick = async e => {
   await setDoc(appRef, { banners: list }, { merge: true });
 };
 
-/* ===== categories & bestsellers ===== */
+/* ===== bestsellers ===== */
+const bestIds = () => (APPD.bestsellers || []).filter(id => MENU.some(m => m.id === id));
+const thumbOf = i => (i.images || [])[0] ? img(i.images[0], 160) : (aiOf(i) && !i.noAiPhoto ? aiOf(i) : '');
+async function setBest(ids) { await setDoc(appRef, { bestsellers: ids }, { merge: true }); }
+async function toggleBest(id) {
+  const b = bestIds(), k = b.indexOf(id);
+  if (k >= 0) b.splice(k, 1); else { if (b.length >= 10) return toast('Max 10 bestsellers — remove one first'); b.push(id); }
+  await setBest(b); toast(k >= 0 ? 'Removed from bestsellers' : 'Added to bestsellers ⭐');
+}
+function renderBest() {
+  if (!$('#bestList')) return;
+  const b = bestIds(), q = ($('#bestQ').value || '').trim().toLowerCase(), th = i => { const u = thumbOf(i); return `<span class="bth" style="${u ? `background-image:url('${esc(u)}')` : ''}">${u ? '' : '🍽️'}</span>`; };
+  $('#bestSel').innerHTML = b.length ? b.map((id, k) => { const i = MENU.find(m => m.id === id); return `<div class="bsel">${th(i)}<b>${k + 1}. ${esc(i.name)}</b>
+      <button class="btn" data-bup="${id}" ${k ? '' : 'disabled'}>↑</button><button class="btn" data-bdn="${id}" ${k < b.length - 1 ? '' : 'disabled'}>↓</button><button class="btn" data-btog="${id}">✕</button></div>`; }).join('')
+    : '<p class="muted">None selected yet — the app chooses popular items with photos automatically.</p>';
+  $('#bestList').innerHTML = MENU.filter(i => !/packag|add ?on|\blassi\b/i.test(i.category || '') && (!q || (i.name + ' ' + (i.category || '')).toLowerCase().includes(q)))
+    .map(i => `<button class="bitem ${b.includes(i.id) ? 'on' : ''}" data-btog="${i.id}">${th(i)}<span><b>${esc(i.name)}</b><small>${esc(i.category || '')} · ₹${i.price}</small></span><em>${b.includes(i.id) ? '⭐' : '☆'}</em></button>`).join('');
+}
+$('#bestQ').addEventListener('input', renderBest);
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-btog],[data-bup],[data-bdn]'); if (!t) return;
+  if (t.dataset.btog) return toggleBest(t.dataset.btog);
+  const b = bestIds(), id = t.dataset.bup || t.dataset.bdn, k = b.indexOf(id), j = t.dataset.bup ? k - 1 : k + 1;
+  if (k < 0 || j < 0 || j >= b.length) return; [b[k], b[j]] = [b[j], b[k]]; await setBest(b);
+});
+
+/* ===== categories ===== */
 function renderCats() {
   const ci = APPD.catImages || {};
   $('#catGrid').innerHTML = catsAll().map(c => `<div class="it"><h4>${esc(c)}</h4><div class="ims">${ci[c] ? `<div class="th cover" style="border-radius:50%;background-image:url('${esc(img(ci[c], 160))}')"><button class="x" data-cdel="${esc(c)}">✕</button></div>` : '<span class="muted">Emoji shown</span>'}</div>
     <div class="row"><button class="btn g" data-cgpt="${esc(c)}">ChatGPT</button><button class="btn p" data-cadd="${esc(c)}">＋ Photo</button></div></div>`).join('');
-  const best = new Set(APPD.bestsellers || []);
-  $('#bestBox').innerHTML = MENU.filter(i => !/packag|add ?on/i.test(i.category || '')).map(i => `<span class="pill ${best.has(i.id) ? 'on' : ''}" data-id="${i.id}">${(i.images || []).length ? '📷 ' : ''}${esc(i.name)}</span>`).join('');
 }
 const catPhoto = c => pick({ kind: 'categories', name: c, title: c, w: 240, h: 240, done: async ([u]) => { await setDoc(appRef, { catImages: { ...(APPD.catImages || {}), [c]: u } }, { merge: true }); toast('Saved'); } });
 $('#catGrid').onclick = async e => { const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.cgpt) gpt(catPrompt(t.dataset.cgpt), () => catPhoto(t.dataset.cgpt));
   else if (t.dataset.cadd) catPhoto(t.dataset.cadd);
   else if (t.dataset.cdel) { const m = { ...(APPD.catImages || {}) }; delete m[t.dataset.cdel]; await setDoc(appRef, { catImages: m }, { merge: true }); } };
-$('#bestBox').onclick = e => { const p = e.target.closest('.pill'); if (!p) return; if (!p.classList.contains('on') && document.querySelectorAll('#bestBox .pill.on').length >= 10) return toast('Max 10'); p.classList.toggle('on'); };
-$('#bestSave').onclick = async () => { await setDoc(appRef, { bestsellers: [...document.querySelectorAll('#bestBox .pill.on')].map(p => p.dataset.id) }, { merge: true }); toast('Bestsellers saved'); };
 $('#setSave').onclick = async () => { const v = Math.max(1, Math.min(30, parseFloat($('#radius').value) || 5)); await setDoc(appRef, { deliveryRadiusKm: v }, { merge: true }); toast('Saved'); };
 </script></body></html>

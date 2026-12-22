@@ -1,0 +1,98 @@
+/* Juice Therapy — login screen, name step and the "app opens" hand-off.
+   The splash itself (#jts) is styled inline in index.html so it paints before anything downloads. */
+
+/* ===== login ===== */
+#loginScreen{--plum:#34194f;--ink:#1d1324;--mut:#7b6e82;--line:#eadfee;--brand:#c2357f;--pink:#e055a2;
+  position:fixed;inset:0;z-index:120;min-height:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden auto;color:#fff;
+  font-family:'Plus Jakarta Sans','Manrope',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  background:radial-gradient(circle at 108% -4%,rgba(224,85,162,.55) 0 150px,transparent 151px),radial-gradient(circle at -12% 46%,rgba(224,85,162,.16) 0 130px,transparent 131px),linear-gradient(160deg,#41205f,#2a1240)}
+#loginScreen *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#loginScreen button,#loginScreen input{font-family:inherit}
+.jl-hero{position:relative;flex:1 1 auto;min-height:300px;width:100%;max-width:480px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 20px 26px;text-align:center}
+.jl-logo{width:104px;height:104px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 5px var(--pink),0 18px 40px rgba(0,0,0,.4);position:relative;z-index:2}
+.jl-logo img{width:92px;height:92px;object-fit:contain}
+.jl-name{position:relative;z-index:2;margin:20px 0 0;font-size:29px;line-height:1.1;font-weight:800;letter-spacing:-.02em;color:#fff}
+.jl-out{position:relative;z-index:2;margin-top:10px;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--pink);color:#fff;padding:5px 13px;border-radius:999px}
+.jl-tag{position:relative;z-index:2;margin:12px 0 0;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.78)}
+.jl-stk{position:absolute;z-index:1;width:var(--w);height:var(--w);left:var(--x);top:var(--y);object-fit:contain;filter:drop-shadow(0 12px 16px rgba(0,0,0,.35));animation:jlFloat var(--t) ease-in-out var(--d) infinite alternate}
+@keyframes jlFloat{from{transform:translateY(-7px) rotate(var(--r))}to{transform:translateY(9px) rotate(calc(var(--r) + 7deg))}}
+.jl-inst{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));z-index:3;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:9px 14px;font-size:12.5px;font-weight:800;cursor:pointer}
+.jl-inst[hidden]{display:none}
+
+.jl-sheet{position:relative;z-index:2;flex:0 0 auto;width:100%;max-width:480px;background:#fff;color:var(--ink);border-radius:30px 30px 0 0;padding:28px 22px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(20,6,30,.35)}
+.jl-sheet h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.015em;color:var(--ink);text-align:left}
+.jl-sheet p{margin:7px 0 20px;font-size:14px;line-height:1.5;color:var(--mut);text-align:left}
+.jl-f{display:flex;align-items:center;border:1.5px solid var(--line);background:#fcf8fd;border-radius:16px;transition:border-color .15s,box-shadow .15s,background .15s;overflow:hidden}
+.jl-f+.jl-f{margin-top:10px}
+.jl-f:focus-within{border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px rgba(194,53,127,.13)}
+.jl-f .cc{flex:0 0 auto;padding:0 13px 0 16px;font-size:16px;font-weight:800;color:var(--ink);border-right:1.5px solid var(--line);line-height:26px}
+.jl-f input{flex:1;min-width:0;border:0!important;outline:0;background:transparent!important;color:var(--ink)!important;padding:17px 16px;font-size:17px;font-weight:700;letter-spacing:.02em;margin:0;box-shadow:none!important;-webkit-appearance:none;appearance:none}
+.jl-f input::placeholder{color:#8d8093;font-weight:600;letter-spacing:0}
+.jl-f input:-webkit-autofill{-webkit-text-fill-color:var(--ink);box-shadow:0 0 0 40px #fff inset!important}
+#staffLogin .jl-f input{font-size:15.5px;font-weight:600}
+.jl-f .eye{border:0;background:none;color:var(--brand);font-weight:800;font-size:12.5px;padding:14px 16px;cursor:pointer}
+.jl-err{min-height:20px;margin:7px 4px 5px;font-size:12.5px;font-weight:700;color:#c0263c;text-align:left}
+.jl-f.bad{border-color:#d63a50;animation:jlShake .35s}
+@keyframes jlShake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}100%{transform:none}}
+.jl-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:16px;padding:17px;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(120deg,#4a2470,#c2357f);box-shadow:0 12px 26px rgba(194,53,127,.32);cursor:pointer;transition:transform .12s,box-shadow .12s}
+.jl-btn:active{transform:scale(.975);box-shadow:0 6px 14px rgba(194,53,127,.3)}
+.jl-btn svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.jl-btn.busy{pointer-events:none}.jl-btn.busy>*{visibility:hidden}
+.jl-btn.busy::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:jlSpin .7s linear infinite}
+@keyframes jlSpin{to{transform:rotate(360deg)}}
+.jl-perks{display:flex;justify-content:space-between;gap:6px;margin:20px 0 4px;padding:0;list-style:none}
+.jl-perks li{flex:1;text-align:center;font-size:11.5px;font-weight:700;line-height:1.3;color:#54475b}
+.jl-perks svg{display:block;width:24px;height:24px;margin:0 auto 6px;fill:none;stroke:var(--brand);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.jl-link{display:block;margin:12px auto 0;border:0;background:none;color:var(--mut);font-size:13px;font-weight:700;padding:11px 14px;cursor:pointer}
+.jl-link b{color:var(--plum);font-weight:800}
+.jl-back{display:inline-flex;align-items:center;gap:6px;border:0;background:#f6eef8;color:var(--plum);border-radius:999px;font-size:12.5px;font-weight:800;padding:9px 14px 9px 10px;margin:0 0 16px;cursor:pointer}
+.jl-back svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+#loginScreen button:focus-visible,.jl-modal button:focus-visible{outline:3px solid rgba(224,85,162,.55);outline-offset:2px}
+@media (max-height:640px){.jl-hero{min-height:210px;padding:18px 20px}.jl-logo{width:78px;height:78px}.jl-logo img{width:69px;height:69px}.jl-name{font-size:23px;margin-top:13px}.jl-tag{display:none}.jl-perks{display:none}.jl-sheet{padding-top:20px}}
+@media (min-width:760px){#loginScreen{justify-content:center}.jl-hero{flex:0 0 auto}.jl-sheet{border-radius:30px;padding-bottom:26px;margin-bottom:34px}}
+
+/* arrival: the sheet rises while the splash hands its logo over */
+.jl-in .jl-sheet{animation:jlUp .62s cubic-bezier(.2,.9,.25,1) backwards}
+.jl-in .jl-name,.jl-in .jl-out,.jl-in .jl-tag{animation:jlFade .45s ease-out .28s backwards}
+.jl-in .jl-out{animation-delay:.34s}.jl-in .jl-tag{animation-delay:.4s}
+.jl-bye{pointer-events:none}.jl-bye .jl-sheet{animation:jlDown .36s cubic-bezier(.5,0,.8,.3) forwards}
+.jl-bye .jl-name,.jl-bye .jl-out,.jl-bye .jl-tag,.jl-bye .jl-logo,.jl-bye .jl-stk,.jl-bye .jl-inst{transition:opacity .16s;opacity:0}
+@keyframes jlDown{to{transform:translateY(105%)}}
+@keyframes jlUp{from{transform:translateY(105%)}to{transform:none}}
+@keyframes jlFade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#staffLogin:not(.hidden),#customerLogin:not(.hidden){animation:jlFade .28s ease-out}
+
+/* the floating install buttons are replaced by the chip on the login screen */
+body.jl-on #pwaInstallBtn,body.jl-on #iosInstallBtn{display:none!important}
+body.jl-on #notification,body.cv2on #notification{left:16px;right:16px;top:auto;bottom:calc(20px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;border-radius:14px;background:#24162f!important;color:#fff;font-weight:700;font-size:14px;text-align:center;padding:14px 18px;box-shadow:0 14px 34px rgba(20,6,30,.45)}
+
+@media (min-width:760px){body.jl-on #notification,body.cv2on #notification{left:auto;right:20px;margin:0;max-width:360px}}
+
+/* ===== "what should we call you" step ===== */
+.jl-modal{position:fixed;inset:0;z-index:300;display:flex;align-items:flex-end;justify-content:center;background:rgba(29,11,44,.62);font-family:'Plus Jakarta Sans','Manrope',system-ui,sans-serif;animation:jlDim .2s ease-out}
+@keyframes jlDim{from{opacity:0}}
+.jl-modal .jl-sheet{--plum:#34194f;--ink:#1d1324;--mut:#7b6e82;--line:#eadfee;--brand:#c2357f;animation:jlUp .45s cubic-bezier(.2,.9,.25,1)}
+.jl-modal *{box-sizing:border-box}.jl-modal button,.jl-modal input{font-family:inherit}
+.jl-modal .jl-f{margin-bottom:16px}
+@media (min-width:760px){.jl-modal{align-items:center}}
+
+/* ===== customer home: sections settle in when the splash opens ===== */
+#cv2.enter .pane.on>*:not(.brandHd):not(.top){animation:cvIn .55s cubic-bezier(.2,.8,.25,1) backwards}
+#cv2.enter .top{animation:cvIn .5s cubic-bezier(.2,.8,.25,1) .16s backwards}
+#cv2.enter .brandHd .bt,#cv2.enter .brandHd .loc,#cv2.enter .brandHd .ibtn,#cv2.enter .brandHd .inst{animation:jlFade .4s ease-out .34s backwards}
+#cv2.enter .status{animation-delay:.22s!important}
+#cv2.enter .banners{animation-delay:.27s!important}
+#cv2.enter .bdots,#cv2.enter .pane.on>h2.sec{animation-delay:.33s!important}
+#cv2.enter .cats{animation-delay:.38s!important}
+#cv2.enter .bestW{animation-delay:.45s!important}
+#cv2.enter .list{animation-delay:.52s!important}
+#cv2.enter .nav{animation:cvNav .5s cubic-bezier(.2,.8,.25,1) .2s backwards}
+@keyframes cvIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes cvNav{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
+/* menu still downloading */
+#cv2 .skel{display:flex;gap:14px;padding:18px 0;border-bottom:1px solid #efe7f1}
+#cv2 .skel i{display:block;border-radius:10px;background:linear-gradient(90deg,#f3edf5 25%,#faf6fb 45%,#f3edf5 65%);background-size:300% 100%;animation:cvSk 1.3s linear infinite}
+#cv2 .skel div{flex:1}#cv2 .skel div i{height:14px;margin-bottom:11px}#cv2 .skel div i:nth-child(2){width:38%}#cv2 .skel>i{width:124px;height:124px;border-radius:18px;flex:0 0 124px}
+@keyframes cvSk{from{background-position:100% 0}to{background-position:0 0}}
+
+@media (prefers-reduced-motion:reduce){.jl-stk,.jl-in *,#cv2.enter *,.jl-modal,.jl-modal .jl-sheet,#cv2 .skel i{animation:none!important}}

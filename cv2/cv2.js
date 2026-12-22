@@ -219,7 +219,8 @@
   function bestList() {
     const all = items(), ids = cv.app.bestsellers || [];
     let b = ids.map(id => all.find(i => i.id === id)).filter(Boolean);
-    if (b.length < 3) {   // not chosen in Studio yet: favourite kinds of food with a photo, never water / delivery lines
+    if (b.length) return b;   // the owner's picks (Admin → Customer App → ⭐ Bestsellers), exactly and in that order
+    {   // not chosen in Studio yet: favourite kinds of food with a photo, never water / delivery lines
       const pref = ['burger', 'pizza', 'momo', 'mojito', 'juice', 'pasta', 'thickshake', 'roll', 'wrap', 'sundae', 'fries', 'milkshake', 'sandwich'];
       const rank = i => { const c = (i.category + ' ' + i.name).toLowerCase(); const k = pref.findIndex(p => c.includes(p)); return k < 0 ? 99 : k; };
       const pool = all.filter(i => pics(i).length && !b.includes(i) && !/water|delivery|charge/i.test(i.name + ' ' + i.category)).sort((x, y) => rank(x) - rank(y));
@@ -231,7 +232,8 @@
   }
   function renderBest() {
     const b = bestList();
-    $('#cv2 .bestW').style.display = b.length >= 3 && !cv.q && cv.cat === 'All' ? '' : 'none';
+    const own = (cv.app.bestsellers || []).length;
+    $('#cv2 .bestW').style.display = b.length >= (own ? 1 : 3) && !cv.q && cv.cat === 'All' ? '' : 'none';
     $('#cv2 .best-row').innerHTML = b.map(i => `<div class="best"><div class="bimg" data-item="${i.id}">${ph(i, 360)}<span class="rib">★ Bestseller</span>${ctl(i)}</div><div class="b"><b>${vg(i)}${esc(i.name)}</b><span class="pr">₹${i.price}</span></div></div>`).join('');
   }
   function renderList() {
@@ -243,7 +245,8 @@
     const bestIds = new Set((cv.app.bestsellers || []).concat(bestList().map(i => i.id)));
     const row = i => `<div class="item"><div class="t"><div class="tl">${vg(i)}${bestIds.has(i.id) ? '<span class="tagB">★ Bestseller</span>' : ''}</div><b>${esc(i.name)}</b><div class="pr">₹${i.price}</div>${i.desc ? `<div class="d">${esc(i.desc)}</div>` : ''}</div><div class="im"><div data-item="${i.id}">${ph(i, 260)}</div>${ctl(i)}</div></div>`;
     let html = '';
-    if (!show.length) html = '<div class="empty">No items found</div>';
+    if (!show.length && !(STATE.menu || []).length) html = '<div class="skel"><div><i></i><i></i></div><i></i></div>'.repeat(4);   // still downloading
+    else if (!show.length) html = '<div class="empty">No items found</div>';
     else if (!cv.q && cv.cat === 'All') {
       const groups = {}; show.forEach(i => { const c = (i.category || 'Others').trim(); (groups[c] = groups[c] || []).push(i); });
       html = cats().filter(c => groups[c]).concat(Object.keys(groups).filter(c => !cats().includes(c))).map(c => `<section class="grp" id="cv2g-${nkey(c).replace(/ /g, '-')}"><h3>${esc(c)} <small>${groups[c].length}</small></h3>${groups[c].map(row).join('')}</section>`).join('');
