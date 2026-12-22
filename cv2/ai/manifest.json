@@ -77,7 +77,31 @@
   "kreamy kitkat": "https://lh3.googleusercontent.com/d/1IA_5uEnSMkwAZnKxkxEImOvv-WCDRaOk=w800"
  },
  "cats": {
-  "burger": "cv2/ai/cats/cat_burger.webp"
+  "burger": "cv2/ai/cats/stk_burger.webp",
+  "pizza": "cv2/ai/cats/stk_pizza.webp",
+  "pasta": "cv2/ai/cats/stk_pasta.webp",
+  "momo": "cv2/ai/cats/stk_momo.webp",
+  "fries": "cv2/ai/cats/stk_fries.webp",
+  "roll": "cv2/ai/cats/stk_roll.webp",
+  "crusted triangle wrap": "cv2/ai/cats/stk_crusted_triangle_wrap.webp",
+  "grilled sandwich": "cv2/ai/cats/stk_grilled_sandwich.webp",
+  "bread toast": "cv2/ai/cats/stk_bread_toast.webp",
+  "salad": "cv2/ai/cats/stk_salad.webp",
+  "snacks special": "cv2/ai/cats/stk_snacks_special.webp",
+  "breakfast special": "cv2/ai/cats/stk_breakfast_special.webp",
+  "juice": "cv2/ai/cats/stk_juice.webp",
+  "fruit juice": "cv2/ai/cats/stk_juice.webp",
+  "mojito": "cv2/ai/cats/stk_mojito.webp",
+  "soda shikanji": "cv2/ai/cats/stk_soda_shikanji.webp",
+  "coffee": "cv2/ai/cats/stk_coffee.webp",
+  "special coffee": "cv2/ai/cats/stk_coffee.webp",
+  "milkshake": "cv2/ai/cats/stk_milkshake.webp",
+  "fruit milkshakes": "cv2/ai/cats/stk_fruit_milkshakes.webp",
+  "icecream milkshake": "cv2/ai/cats/stk_icecream_milkshake.webp",
+  "thickshake": "cv2/ai/cats/stk_thickshake.webp",
+  "icecream sundae": "cv2/ai/cats/stk_icecream_sundae.webp",
+  "brownie special": "cv2/ai/cats/stk_brownie_special.webp",
+  "all": "cv2/ai/cats/stk_all.webp"
  },
  "banners": []
 }

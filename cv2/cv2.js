@@ -58,7 +58,7 @@
   }
   function ctl(i) {
     const q = qtyOf(i.id);
-    return q ? `<span class="step"><button data-dec="${i.id}">−</button><span>${q}</span><button data-inc="${i.id}">+</button></span>` : `<button class="add" data-inc="${i.id}">ADD</button>`;
+    return q ? `<span class="step"><button data-dec="${i.id}">−</button><span>${q}</span><button data-inc="${i.id}">+</button></span>` : `<button class="add" data-inc="${i.id}">ADD<sup>+</sup></button>`;
   }
   const vg = i => `<span class="vg ${isNV(i) ? 'nv' : ''}"><i></i></span>`;
 
@@ -70,11 +70,12 @@
             <div class="bt"><b class="bName"></b><span class="bOut"></span></div>
             <button class="inst" data-act="install" aria-label="Install the app" title="Install the app" hidden>📲</button><button class="ibtn" data-act="call" aria-label="Call outlet">📞</button></div>
           <div class="loc" data-act="loc"><div class="pin">📍</div><div class="lt"><b>Deliver to ▾</b><small class="addr"></small></div></div></div>
-        <div class="top"><div class="search">🔍<input type="search" placeholder="Search “cold coffee”, “momo”…" autocomplete="off"></div></div>
+        <div class="top"><div class="search"><svg viewBox="0 0 24 24" class="sic"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search “cold coffee”, “momo”…" autocomplete="off">
+          <button class="veg" data-act="veg" aria-label="Veg only"><span>VEG</span><i></i></button></div></div>
         <div class="status"></div>
-        <div class="banners"></div>
-        <h2 class="sec">What's on your mind?</h2><div class="cats"></div>
-        <div class="bestW"><h2 class="sec">Bestsellers</h2><div class="hscroll best-row"></div></div>
+        <div class="banners"></div><div class="bdots"></div>
+        <h2 class="sec"><span>What's on your mind?</span></h2><div class="cats"></div>
+        <div class="bestW"><h2 class="sec"><span>Bestsellers</span><small>Most loved here</small></h2><div class="hscroll best-row"></div></div>
         <h2 class="sec menuT">Full menu</h2><div class="list"></div>
         <div class="brandFt"><img src="logo-192.png" alt=""><b class="bName"></b><span class="bAddr"></span><small>Fresh · Made to order · Served with love</small></div>
       </div>
@@ -102,6 +103,8 @@
         <div class="outletCard"></div>
         <button class="cta ghost" data-act="logout">Logout</button></div></div>
     </div>
+    <button class="menuFab" data-act="menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>MENU</button>
+    <div class="sheet" data-s="cats"><div class="in"></div></div>
     <button class="cartbar"><div><span class="cbI"></span><small class="cbH"></small></div><div>View cart →</div></button>
     <div class="nav"><button class="on" data-tab="home"><i>🏠</i>Home</button><button data-tab="orders"><i>🧾</i>Orders</button><button data-tab="rewards"><i>🎁</i>Rewards</button><button data-tab="profile"><i>👤</i>Profile</button></div>
     <div class="sheet" data-s="cart"><div class="in"></div></div>
@@ -143,6 +146,9 @@
     else if (a === 'call') window.contactStore ? contactStore('call') : (location.href = 'tel:' + (S().phone || ''));
     else if (a === 'wa') window.contactStore ? contactStore('whatsapp') : window.open('https://wa.me/91' + (S().phone || ''), '_blank');
     else if (a === 'map') { const o = outletLL(); window.open(o ? `https://maps.google.com/?q=${o[0]},${o[1]}` : 'https://maps.google.com/?q=' + encodeURIComponent(S().address || 'Juice Therapy'), '_blank'); }
+    else if (a === 'veg') { cv.veg = !cv.veg; t.classList.toggle('on', cv.veg); renderList(); toast(cv.veg ? 'Showing veg items only' : 'Showing all items'); }
+    else if (a === 'menu') openMenuSheet();
+    else if (a === 'jump') { closeSheets(); cv.cat = 'All'; cv.q = ''; renderCats(); renderList(); const g = document.getElementById('cv2g-' + t.dataset.g); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     else if (a === 'install') { const b = ['pwaInstallBtn', 'iosInstallBtn'].map(id => document.getElementById(id)).find(b => b && !b.classList.contains('hidden')); b && b.click(); }
     else if (a === 'logout') { stop(); window.logout && logout(); }
     else if (a === 'type') { window.setCustOrderType(t.dataset.v); openCart(); }
@@ -175,7 +181,7 @@
     document.querySelectorAll('#cv2 .addr').forEach(el => el.textContent = L ? (L.house ? L.house + ', ' : '') + (L.addr || 'Pinned location') : 'Tap to set your delivery location');
     const open = s.isOpen !== false, t1 = fmtT(s.openTime), t2 = fmtT(s.closeTime);
     const min = (typeof s.minOrderValue === 'number') ? s.minOrderValue : 200;
-    $('#cv2 .status').innerHTML = `<span class="chip ${open ? 'ok' : 'bad'}">● ${open ? 'OPEN' : 'CLOSED'}${t1 && t2 ? ' · ' + t1 + ' – ' + t2 : ''}</span><span class="chip">🛵 Delivery ${esc(o.deliveryTime)}</span>${min > 0 ? `<span class="chip">🎉 Free delivery above ₹${min}</span>` : ''}`;
+    $('#cv2 .status').innerHTML = `<div class="strip"><span class="${open ? 'ok' : 'bad'}"><i></i>${open ? 'Open now' : 'Closed'}${t1 && t2 ? ' · ' + t1 + '–' + t2 : ''}</span><span>🛵 ${esc(o.deliveryTime)}</span>${min > 0 ? `<span>Free delivery ₹${min}+</span>` : ''}</div>`;
     const nm = $('#cv2 .pName'); if (nm) { nm.textContent = (STATE.user && STATE.user.name) || ''; $('#cv2 .pPhone').textContent = '+91 ' + ((STATE.user && STATE.user.phone) || ''); }
     const canInst = ['pwaInstallBtn', 'iosInstallBtn'].some(id => { const b = document.getElementById(id); return b && !b.classList.contains('hidden'); });
     $('#cv2 .inst').hidden = !canInst; $('#cv2 .instRow').hidden = !canInst;
@@ -196,45 +202,70 @@
       ? `<div class="bn img" ${b.i != null ? `data-act="banner" data-i="${b.i}"` : (b.cat ? `data-cat="${esc(b.cat)}"` : '')} style="background-image:url('${esc(img(b.img, 900))}')">${b.tag ? `<span class="tag">${esc(b.tag)}</span>` : ''}${b.title ? `<h3>${esc(b.title)}</h3>` : ''}${b.sub ? `<p>${esc(b.sub)}</p>` : ''}</div>`
       : `<div class="bn" ${b.i != null ? `data-act="banner" data-i="${b.i}"` : ''} style="background:${b.grad || 'linear-gradient(135deg,#7b2cbf,#ff6b9d)'}"><span class="tag">${esc(b.tag || 'OFFER')}</span><h3>${esc(b.title || '')}</h3><p>${esc(b.sub || '')}</p><div class="art">${b.art || '🥤'}</div></div>`).join('');
     clearInterval(cv._bt);
-    const row = $('#cv2 .banners');
+    const row = $('#cv2 .banners'), dots = $('#cv2 .bdots');
+    dots.innerHTML = bs.length > 1 ? bs.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('') : '';
+    row.onscroll = () => { const w = (row.firstElementChild || {}).offsetWidth + 12 || 1, n = Math.round(row.scrollLeft / w); dots.querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === n)); };
     if (bs.length > 1) cv._bt = setInterval(() => { if (cv.tab !== 'home' || !row.isConnected) return; const w = row.firstElementChild.offsetWidth + 12, n = Math.round(row.scrollLeft / w) + 1; row.scrollTo({ left: (n >= bs.length ? 0 : n) * w, behavior: 'smooth' }); }, 4500);
   }
   function renderCats() {
     const ci = cv.app.catImages || {};
     $('#cv2 .cats').innerHTML = ['All', ...cats()].map(c => {
-      // Studio category photo → ready-made cut-out icon (cv2/ai/cats) → photo of the first item in that category → emoji
+      // Studio category photo → ready-made sticker (cv2/ai/cats) → emoji. (An item photo is never used: it can be the wrong thing.)
       const icon = !ci[c] && (cv.ai.cats || {})[nkey(c)];
-      const u = ci[c] || icon || (c !== 'All' && (pics(items().find(i => (i.category || '').trim() === c && pics(i).length)) || [])[0]), st = u ? `background-image:url('${esc(img(u, 160))}')` : `background:${bgOf(c)}`;
-      return `<button class="cat ${c === cv.cat ? 'on' : ''}" data-cat="${esc(c)}"><div class="c ${icon ? 'ic' : ''}" style="${st}">${u ? '' : (c === 'All' ? '🍽️' : emo(c))}</div>${esc(c)}</button>`;
+      const u = ci[c] || icon, st = u ? `background-image:url('${esc(img(u, 200))}')` : `background:${bgOf(c)}`;
+      return `<button class="cat ${c === cv.cat ? 'on' : ''}" data-cat="${esc(c)}"><div class="c ${icon ? 'ic' : ''}" style="${st}">${u ? '' : (c === 'All' ? '🍽️' : emo(c))}</div><span>${esc(c)}</span></button>`;
     }).join('');
   }
   function bestList() {
     const all = items(), ids = cv.app.bestsellers || [];
     let b = ids.map(id => all.find(i => i.id === id)).filter(Boolean);
-    if (b.length < 3) b = b.concat(all.filter(i => pics(i).length && !b.includes(i))).slice(0, 8);
+    if (b.length < 3) {   // not chosen in Studio yet: favourite kinds of food with a photo, never water / delivery lines
+      const pref = ['burger', 'pizza', 'momo', 'mojito', 'juice', 'pasta', 'thickshake', 'roll', 'wrap', 'sundae', 'fries', 'milkshake', 'sandwich'];
+      const rank = i => { const c = (i.category + ' ' + i.name).toLowerCase(); const k = pref.findIndex(p => c.includes(p)); return k < 0 ? 99 : k; };
+      const pool = all.filter(i => pics(i).length && !b.includes(i) && !/water|delivery|charge/i.test(i.name + ' ' + i.category)).sort((x, y) => rank(x) - rank(y));
+      const seen = new Set(), mix = [];   // one per kind first, so the row is varied
+      pool.forEach(i => { const k = rank(i); if (!seen.has(k)) { seen.add(k); mix.push(i); } });
+      b = b.concat(mix, pool.filter(i => !mix.includes(i))).slice(0, 8);
+    }
     return b;
   }
   function renderBest() {
     const b = bestList();
     $('#cv2 .bestW').style.display = b.length >= 3 && !cv.q && cv.cat === 'All' ? '' : 'none';
-    $('#cv2 .best-row').innerHTML = b.map(i => `<div class="best"><div data-item="${i.id}">${ph(i, 320)}</div><div class="b"><b>${vg(i)}${esc(i.name)}</b><div class="row"><span class="pr">₹${i.price}</span>${ctl(i)}</div></div></div>`).join('');
+    $('#cv2 .best-row').innerHTML = b.map(i => `<div class="best"><div class="bimg" data-item="${i.id}">${ph(i, 360)}<span class="rib">★ Bestseller</span>${ctl(i)}</div><div class="b"><b>${vg(i)}${esc(i.name)}</b><span class="pr">₹${i.price}</span></div></div>`).join('');
   }
   function renderList() {
     let show = items();
     if (cv.q) show = show.filter(i => (i.name + ' ' + i.category).toLowerCase().includes(cv.q));
     else if (cv.cat !== 'All') show = show.filter(i => (i.category || '').trim() === cv.cat);
     $('#cv2 .menuT').textContent = cv.q ? `Results for “${cv.q}”` : (cv.cat === 'All' ? 'Full menu' : cv.cat);
-    $('#cv2 .list').innerHTML = show.length ? show.map(i => `<div class="item"><div class="t"><b>${vg(i)}${esc(i.name)}</b><div class="pr" style="margin-top:6px">₹${i.price}</div><div class="d">${esc(i.desc || i.category || '')}</div></div><div class="im"><div data-item="${i.id}">${ph(i, 220)}</div>${ctl(i)}</div></div>`).join('') : '<div class="empty">No items found</div>';
+    if (cv.veg) show = show.filter(i => !isNV(i));
+    const bestIds = new Set((cv.app.bestsellers || []).concat(bestList().map(i => i.id)));
+    const row = i => `<div class="item"><div class="t"><div class="tl">${vg(i)}${bestIds.has(i.id) ? '<span class="tagB">★ Bestseller</span>' : ''}</div><b>${esc(i.name)}</b><div class="pr">₹${i.price}</div>${i.desc ? `<div class="d">${esc(i.desc)}</div>` : ''}</div><div class="im"><div data-item="${i.id}">${ph(i, 260)}</div>${ctl(i)}</div></div>`;
+    let html = '';
+    if (!show.length) html = '<div class="empty">No items found</div>';
+    else if (!cv.q && cv.cat === 'All') {
+      const groups = {}; show.forEach(i => { const c = (i.category || 'Others').trim(); (groups[c] = groups[c] || []).push(i); });
+      html = cats().filter(c => groups[c]).concat(Object.keys(groups).filter(c => !cats().includes(c))).map(c => `<section class="grp" id="cv2g-${nkey(c).replace(/ /g, '-')}"><h3>${esc(c)} <small>${groups[c].length}</small></h3>${groups[c].map(row).join('')}</section>`).join('');
+    } else html = show.map(row).join('');
+    $('#cv2 .list').innerHTML = html;
     renderBest();
   }
   function renderBar() {
     const n = count(), s = sub(), bar = $('#cv2 .cartbar');
     bar.style.display = n && cv.tab === 'home' ? 'flex' : 'none';
+    const root = $('#cv2'); root.classList.toggle('hasCart', !!(n && cv.tab === 'home')); const fab = $('#cv2 .menuFab'); if (fab) fab.style.display = cv.tab === 'home' ? '' : 'none';
     $('#cv2 .cbI').textContent = `${n} item${n > 1 ? 's' : ''} · ₹${s}`;
     const min = (typeof S().minOrderValue === 'number') ? S().minOrderValue : 200;
     $('#cv2 .cbH').textContent = STATE.custEditingOrderId ? '✏️ Editing your order' : (min > 0 ? (s >= min ? '🎉 FREE delivery unlocked' : `Add ₹${min - s} more for FREE delivery`) : '');
   }
   function renderAll() { if (!cv.started) return; renderHeader(); renderCats(); renderList(); renderBar(); if ($('#cv2 [data-s=cart]').classList.contains('on')) openCart(); if ($('#cv2 [data-s=item]').classList.contains('on') && cv.itemId) openItem(cv.itemId); }
+
+  function openMenuSheet() {
+    const all = items().filter(i => !cv.veg || !isNV(i)), n = c => all.filter(i => (i.category || '').trim() === c).length;
+    $('#cv2 [data-s=cats] .in').innerHTML = `<h3>Menu <button class="x" data-close>✕</button></h3><div class="mlist">${cats().filter(c => n(c)).map(c => `<button data-act="jump" data-g="${nkey(c).replace(/ /g, '-')}"><span>${esc(c)}</span><em>${n(c)}</em></button>`).join('')}</div>`;
+    $('#cv2 [data-s=cats]').classList.add('on');
+  }
 
   /* ---------- item sheet ---------- */
   function openItem(id) {
@@ -243,8 +274,9 @@
     const ims = pics(i);
     const gal = ims.length ? `<div class="gal">${ims.map(u => `<img loading="lazy" src="${esc(img(u, 720))}" alt="">`).join('')}</div>${ims.length > 1 ? `<p class="note" style="text-align:center">Swipe for ${ims.length} photos</p>` : ''}`
       : `<div class="bigph" style="background:${bgOf(i.name)}">${emo(i.category)}</div>`;
-    $('#cv2 [data-s=item] .in').innerHTML = `<h3><span>${vg(i)}${esc(i.name)}</span><button class="x" data-close>✕</button></h3>${gal}
-      <div class="row" style="margin:14px 0 4px"><span class="pr" style="font-size:20px">₹${i.price}</span>${ctl(i)}</div><p class="note">${esc(i.desc || i.category || '')}</p>`;
+    $('#cv2 [data-s=item] .in').innerHTML = `<button class="x xf" data-close>✕</button>${gal}
+      <div class="ihd">${vg(i)}<span class="icat">${esc(i.category || '')}</span><h3>${esc(i.name)}</h3>${i.desc ? `<p class="note">${esc(i.desc)}</p>` : ''}</div>
+      <div class="ibar"><span class="pr">₹${i.price}</span>${ctl(i)}</div>`;
     $('#cv2 [data-s=item]').classList.add('on');
   }
 
