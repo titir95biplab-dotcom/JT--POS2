@@ -13,7 +13,7 @@
   const BG = ['#ffe3d3', '#e3f6e9', '#fff1c9', '#ece3ff', '#ffe0ea', '#dff1ff'];
   const bgOf = s => BG[[...(s || '')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % BG.length];
   const isNV = i => (typeof i.nonVeg === 'boolean') ? i.nonVeg : /chicken|egg|fish|mutton|prawn|sausage|keema|bacon|ham\b/i.test(i.name || '');
-  const HIDE_CATS = /packag|add ?on/i;
+  const HIDE_CATS = /packag|add ?on|\blassi\b/i;   // Lassi is no longer sold (owner, 23 Dec) — hidden from the customer app
   // Drive / lh3 photo URLs accept a size suffix — ask for just what the slot needs.
   const img = (u, w) => !u ? '' : /lh3\.googleusercontent\.com\/d\//.test(u) ? u.replace(/=w\d+.*$/, '') + '=w' + w : u;
 
@@ -202,9 +202,10 @@
   function renderCats() {
     const ci = cv.app.catImages || {};
     $('#cv2 .cats').innerHTML = ['All', ...cats()].map(c => {
-      // no category photo set in Studio → use the photo of the first item in that category
-      const u = ci[c] || (c !== 'All' && (pics(items().find(i => (i.category || '').trim() === c && pics(i).length)) || [])[0]), st = u ? `background-image:url('${esc(img(u, 160))}')` : `background:${bgOf(c)}`;
-      return `<button class="cat ${c === cv.cat ? 'on' : ''}" data-cat="${esc(c)}"><div class="c" style="${st}">${u ? '' : (c === 'All' ? '🍽️' : emo(c))}</div>${esc(c)}</button>`;
+      // Studio category photo → ready-made cut-out icon (cv2/ai/cats) → photo of the first item in that category → emoji
+      const icon = !ci[c] && (cv.ai.cats || {})[nkey(c)];
+      const u = ci[c] || icon || (c !== 'All' && (pics(items().find(i => (i.category || '').trim() === c && pics(i).length)) || [])[0]), st = u ? `background-image:url('${esc(img(u, 160))}')` : `background:${bgOf(c)}`;
+      return `<button class="cat ${c === cv.cat ? 'on' : ''}" data-cat="${esc(c)}"><div class="c ${icon ? 'ic' : ''}" style="${st}">${u ? '' : (c === 'All' ? '🍽️' : emo(c))}</div>${esc(c)}</button>`;
     }).join('');
   }
   function bestList() {

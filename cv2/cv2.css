@@ -196,3 +196,6 @@ body.cv2on #pwaInstallBtn,body.cv2on #iosInstallBtn{display:none!important}
 #cv2 .brandFt b{display:block;color:var(--plum);font-size:16px;margin-top:6px}
 #cv2 .brandFt span{display:block;font-size:12px;margin-top:3px}
 #cv2 .brandFt small{display:block;font-size:11px;margin-top:8px;letter-spacing:.04em;color:#b0708f}
+#cv2 .cat .c.ic{background-color:transparent!important;border-radius:0;border:0;background-size:contain;background-repeat:no-repeat;width:70px;height:70px;filter:drop-shadow(0 6px 8px rgba(52,25,79,.14))}
+#cv2 .cat.on .c.ic{transform:scale(1.06)}
+#cv2 .cat.on{position:relative}#cv2 .cat.on::after{content:"";display:block;width:26px;height:3px;border-radius:3px;background:var(--brand);margin:5px auto 0}
