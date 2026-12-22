@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer App Studio · Juice Therapy</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="logo-192.png">
+<style>
+:root{--bg:#f6f3ef;--ink:#1f1a17;--mut:#776d64;--line:#e6ddd3;--brand:#ff5a1f;--leaf:#1f9d55;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#1f1a17;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header b{font-size:16px}header small{opacity:.7}
+nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}nav button{background:#3a322d;color:#fff;border:0;border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer}nav button.on{background:var(--brand)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.muted{color:var(--mut);font-size:12.5px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 11px;font-weight:700;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}.btn.g{background:#10a37f;border-color:#10a37f;color:#fff}.btn.d{color:#c0392b}
+.btn:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.it{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.it h4{margin:0;font-size:14px}.ims{display:flex;gap:6px;flex-wrap:wrap;min-height:64px}
+.th{width:64px;height:64px;border-radius:10px;background:#eee center/cover;position:relative}
+.th .x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:#c0392b;color:#fff;font-size:11px;cursor:pointer}
+.th .s{position:absolute;bottom:-6px;left:-6px;width:20px;height:20px;border-radius:50%;border:0;background:#fff;box-shadow:0 1px 3px #0003;font-size:11px;cursor:pointer}
+.th.cover{outline:3px solid var(--leaf)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+label{font-weight:700;font-size:12.5px;display:block;margin:8px 0 3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.bnp{height:0;padding-top:41.666%;border-radius:18px;position:relative;overflow:hidden;background:#ddd center/cover;color:#fff}
+.bnp .o{position:absolute;inset:0;padding:5% 6%;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.1) 75%)}
+.bnp h3{margin:0;font-size:clamp(16px,3.4vw,30px);max-width:66%;line-height:1.1}.bnp p{margin:6px 0 0;max-width:66%;opacity:.95;font-size:clamp(11px,1.8vw,15px)}
+.bnp .tag{position:absolute;top:8%;left:6%;font-size:11px;font-weight:800;letter-spacing:.08em;background:rgba(255,255,255,.25);padding:4px 9px;border-radius:999px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;max-height:160px;overflow:auto;padding:4px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.pill{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;background:#fff}.pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:center;justify-content:center;padding:14px}.modal.on{display:flex}
+.modal .in{background:#fff;border-radius:16px;padding:16px;max-width:760px;width:100%;max-height:94vh;overflow:auto}
+.crop{position:relative;background:#222;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;margin:10px auto}
+.crop img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none}
+.prompt{white-space:pre-wrap;background:#f7f4f0;border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:12.5px;max-height:220px;overflow:auto}
+#gate{max-width:520px;margin:60px auto;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1a17;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:30}
+.bar{height:6px;background:#eee;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--leaf);width:0}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 0}.chk input{width:auto}
+</style></head><body>
+<header><b>🧃 Customer App Studio</b><small id="outletName"></small>
+  <nav><button data-t="items" class="on">Item photos</button><button data-t="banners">Banners</button><button data-t="cats">Categories & Bestsellers</button><button data-t="settings">Settings</button></nav></header>
+<div id="gate" class="card"><h2>Admin login needed</h2><p class="muted" id="gateMsg">Checking login…</p><a class="btn p" href="./">Open the main app</a></div>
+<main id="main" hidden>
+  <section data-s="items">
+    <div class="card"><b>How it works</b><div class="muted">1) Tap <b>ChatGPT</b> → the exact prompt is copied and ChatGPT opens. Paste (it may already be filled) and generate. Download the picture.<br>2) Tap <b>＋ Photo</b> and pick that picture (or any real photo). Crop it, and it is shrunk to a small square and saved to Drive. One item can have many photos — the green-ringed one is the cover; ★ makes a photo the cover.</div>
+      <div class="row" style="margin-top:10px"><input id="itemQ" placeholder="Search items…" style="max-width:260px"><select id="itemCat" style="max-width:220px"></select><select id="itemF" style="max-width:180px"><option value="">All items</option><option value="none">Without photo</option><option value="has">With photo</option></select><span class="muted" id="itemStat"></span></div></div>
+    <div class="grid" id="itemGrid"></div>
+  </section>
+  <section data-s="banners" hidden>
+    <div class="two">
+      <div class="card"><b id="bnHead">New banner</b>
+        <label>Small tag (optional)</label><input id="bTag" placeholder="WINTER SPECIAL / NEW / 20% OFF">
+        <label>Headline</label><input id="bTitle" placeholder="Momo Mania — 2 plates ₹249">
+        <label>Second line (optional)</label><input id="bSub" placeholder="Valid till Sunday · Dine-in & delivery">
+        <label>Food to show in the picture (pick 1–4)</label><div class="pills" id="bItems"></div>
+        <label>Mood / style</label><select id="bStyle">
+          <option value="bright, fresh, colourful, natural daylight, appetising">Bright & fresh</option>
+          <option value="warm cosy winter evening, steam rising, warm orange lights">Warm winter</option>
+          <option value="summer cool, ice cubes, condensation droplets, splash of fruit, vivid colours">Summer cool</option>
+          <option value="dark moody premium restaurant style, dramatic side light">Dark premium</option>
+          <option value="festive celebration, fairy lights bokeh, confetti accents">Festive</option></select>
+        <label>When a customer taps it, open…</label><select id="bLink"></select>
+        <div class="row" style="margin-top:12px"><button class="btn g" id="bGpt">ChatGPT prompt</button><button class="btn" id="bUp">＋ Upload picture</button><button class="btn p" id="bSave" disabled>Save banner</button><button class="btn" id="bReset">Clear</button></div>
+        <p class="muted">The words are drawn by the app on top of the picture — so spelling is always right and you can change the offer later without a new picture. Size: exactly 1200 × 500.</p></div>
+      <div class="card"><b>Preview (as on the customer phone)</b><div style="max-width:420px;margin-top:10px"><div class="bnp" id="bPrev"><span class="tag" id="pTag"></span><div class="o"><h3 id="pTitle">Your headline</h3><p id="pSub"></p></div></div></div></div>
+    </div>
+    <div class="card"><b>Live banners</b> <span class="muted">— shown in this order; turn off to hide without deleting.</span><div id="bList" style="margin-top:10px"></div></div>
+  </section>
+  <section data-s="cats" hidden>
+    <div class="card"><b>Category photos</b><div class="muted">Round pictures in “What's on your mind?”. Without a photo, an emoji is shown.</div><div class="grid" id="catGrid" style="margin-top:10px"></div></div>
+    <div class="card"><b>Bestsellers row</b><div class="muted">Tick up to 10 items. If fewer than 3 are ticked, items that have photos are shown.</div><div id="bestBox" class="pills" style="max-height:260px;margin-top:8px"></div><div class="row" style="margin-top:8px"><button class="btn p" id="bestSave">Save bestsellers</button></div></div>
+  </section>
+  <section data-s="settings" hidden>
+    <div class="card" style="max-width:520px"><b>Delivery</b>
+      <label>Delivery radius (km) — orders from farther away are blocked with “please call the outlet”</label><input id="radius" type="number" min="1" max="30" step="0.5">
+      <div class="row" style="margin-top:10px"><button class="btn p" id="setSave">Save</button></div>
+      <p class="muted">Delivery charge, free-delivery amount, outlet location and timings stay in the main admin Settings as before.</p></div>
+  </section>
+</main>
+<div class="modal" id="cropM"><div class="in"><b id="cropT">Crop</b><div class="muted">Drag to move · use the slider to zoom</div>
+  <div class="crop" id="cropBox"><img id="cropImg" alt=""></div>
+  <input type="range" id="cropZ" min="1" max="4" step="0.01" value="1">
+  <div class="bar" style="margin:8px 0"><i id="upBar"></i></div>
+  <div class="row"><button class="btn p" id="cropOk">Save</button><button class="btn" id="cropSkip" hidden>Skip this one</button><button class="btn" id="cropX">Cancel</button><span class="muted" id="cropInfo"></span></div></div></div>
+<div class="modal" id="gptM"><div class="in"><b>Prompt copied ✔</b><div class="muted" style="margin:4px 0 8px">ChatGPT opened in a new tab. If the prompt is not already there, paste it (long-press → Paste). After it makes the picture, download it and come back here to upload.</div>
+  <div class="prompt" id="gptP"></div><div class="row" style="margin-top:10px"><button class="btn" id="gptCopy">Copy again</button><button class="btn g" id="gptOpen">Open ChatGPT again</button><button class="btn p" id="gptUp">＋ Upload the picture now</button><button class="btn" id="gptX">Close</button></div></div></div>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* ===== per-outlet config ===== */
+const CFG = window.STUDIO_CFG = {
+  outlet: 'Juice Therapy Majherhati',
+  firebase: { apiKey: "AIzaSyDaBliTCScl1DyMc1h96Pe6_79lKWyB-VQ", authDomain: "pos-majherhati.firebaseapp.com", projectId: "pos-majherhati", storageBucket: "pos-majherhati.firebasestorage.app", messagingSenderId: "245807455645", appId: "1:245807455645:web:3a27d443062a60ae8fe374" },
+  driveUpload: 'https://script.google.com/macros/s/AKfycbyFBXSOdnZHa1D6mhV6edEP781cejbyyjZLN6J-cfPSSSHiuy2GHRks_6oq5R29QARRFA/exec'   // Apps Script web-app URL (saves into the owner's Google Drive)
+};
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFirestore, collection, doc, onSnapshot, getDoc, setDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+const app = initializeApp(CFG.firebase), db = getFirestore(app), auth = getAuth(app);
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const img = (u, w) => !u ? '' : /lh3\.googleusercontent\.com\/d\//.test(u) ? u.replace(/=w\d+.*$/, '') + '=w' + w : u;
+const toast = t => { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2800); };
+$('#outletName').textContent = CFG.outlet;
+let MENU = [], CATS = [], APPD = {}, user = null;
+const appRef = doc(db, 'settings', 'customerApp');
+
+onAuthStateChanged(auth, async u => {
+  if (!u) { $('#gateMsg').innerHTML = 'Please open the main app and log in as <b>admin</b> on this phone/computer, then come back to this page.'; return; }
+  try {
+    const s = await getDoc(doc(db, 'staff', u.uid));
+    if (!s.exists() || s.data().role !== 'admin') { $('#gateMsg').textContent = 'This login is not an admin.'; return; }
+  } catch (e) { $('#gateMsg').textContent = 'Could not check admin: ' + e.message; return; }
+  user = u; $('#gate').hidden = true; $('#main').hidden = false; boot();
+});
+
+function boot() {
+  onSnapshot(collection(db, 'menu'), s => { MENU = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || '')); renderItems(); renderBannerForm(); renderCats(); });
+  onSnapshot(collection(db, 'categories'), s => { CATS = s.docs.map(d => (d.data().name || '').trim()).filter(Boolean); renderItems(); renderCats(); renderBannerForm(); });
+  onSnapshot(appRef, s => { APPD = s.exists() ? s.data() : {}; renderBanners(); renderCats(); $('#radius').value = APPD.deliveryRadiusKm || 5; });
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('main section').forEach(s => s.hidden = s.dataset.s !== b.dataset.t); });
+const catsAll = () => { const c = [...CATS]; MENU.forEach(m => { const k = (m.category || '').trim(); if (k && !c.includes(k)) c.push(k); }); return c.filter(x => !/packag/i.test(x)); };
+
+/* ===== prompts ===== */
+const BASE = 'Professional food photography for a juice-and-fast-food cafe delivery app in Kolkata, India. Photorealistic, appetising, sharp focus, soft natural light, high detail.';
+function itemPrompt(i) {
+  return `${BASE}\nSubject: "${i.name}" (${i.category}) — show exactly this dish/drink as it is served in an Indian cafe, one portion, beautifully plated.\nComposition: square 1:1 image (1024×1024), subject centred and filling about 70% of the frame, 3/4 top angle, clean simple background in a soft colour that suits the food, a few fresh ingredients as garnish around it.\nRules: no text, no letters, no logo, no watermark, no hands, no people. Realistic portion and colours — it must look like the real item the customer will receive.`;
+}
+function catPrompt(c) { return `${BASE}\nSubject: a representative serving of "${c}" for a menu category icon.\nComposition: square 1:1 (1024×1024), one item centred, close-up, plain light pastel background, works when cut into a small circle.\nRules: no text, no logo, no watermark, no people.`; }
+function bannerPrompt() {
+  const its = [...document.querySelectorAll('#bItems .pill.on')].map(p => p.textContent);
+  return `${BASE}\nCreate a wide promotional BANNER background, landscape 3:2 (1536×1024). It will be cropped to a 12:5 strip (1200×500), so keep all food inside the MIDDLE horizontal band — nothing important in the top 20% or bottom 20%.\nFood to show: ${its.length ? its.join(', ') : 'a mix of fresh juices and snacks'}.\nLayout: put the food on the RIGHT 50% of the image; keep the LEFT 45% calm and simple (soft blurred background, darker tone) because the app will write the offer text there.\nMood: ${$('#bStyle').value}.\nRules: absolutely NO text, words, letters, numbers, prices, logos or watermarks anywhere in the image. No people or hands.`;
+}
+let gptAfter = null;
+async function gpt(prompt, after) {
+  gptAfter = after; $('#gptP').textContent = prompt;
+  try { await navigator.clipboard.writeText(prompt); } catch (e) { }
+  window.open('https://chatgpt.com/?q=' + encodeURIComponent(prompt), '_blank');
+  $('#gptM').classList.add('on');
+}
+$('#gptCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#gptP').textContent); toast('Copied'); } catch (e) { toast('Select the text and copy'); } };
+$('#gptOpen').onclick = () => window.open('https://chatgpt.com/?q=' + encodeURIComponent($('#gptP').textContent), '_blank');
+$('#gptX').onclick = () => $('#gptM').classList.remove('on');
+$('#gptUp').onclick = () => { $('#gptM').classList.remove('on'); gptAfter && gptAfter(); };
+
+/* ===== pick → crop → shrink → Drive ===== */
+let pickJob = null;
+function pick(job) { pickJob = job; const f = $('#file'); f.multiple = !!job.multi; f.value = ''; f.click(); }
+$('#file').onchange = async e => { const files = [...e.target.files]; if (!files.length || !pickJob) return; const job = pickJob; const out = [];
+  for (let k = 0; k < files.length; k++) { const r = await cropOne(files[k], job, k + 1, files.length); if (r === 'cancel') break; if (r) out.push(r); }
+  if (out.length) await job.done(out);
+};
+function cropOne(file, job, n, of) {
+  return new Promise(res => {
+    const M = $('#cropM'), box = $('#cropBox'), im = $('#cropImg'), z = $('#cropZ');
+    const W = Math.min(680, innerWidth - 60), H = Math.round(W * job.h / job.w);
+    box.style.width = W + 'px'; box.style.height = H + 'px';
+    $('#cropT').textContent = `${job.title} — photo ${n} of ${of} · saved as ${job.w}×${job.h}`; $('#upBar').style.width = '0';
+    $('#cropSkip').hidden = of < 2; $('#cropInfo').textContent = '';
+    const url = URL.createObjectURL(file); let s0 = 1, s = 1, x = 0, y = 0, nw, nh;
+    const apply = () => { const mx = W - nw * s, my = H - nh * s; x = Math.min(0, Math.max(mx, x)); y = Math.min(0, Math.max(my, y)); im.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
+    im.onload = () => { nw = im.naturalWidth; nh = im.naturalHeight; s0 = Math.max(W / nw, H / nh); s = s0; z.value = 1; x = (W - nw * s) / 2; y = (H - nh * s) / 2; apply(); };
+    im.src = url; M.classList.add('on');
+    z.oninput = () => { const cx = (W / 2 - x) / s, cy = (H / 2 - y) / s; s = s0 * z.value; x = W / 2 - cx * s; y = H / 2 - cy * s; apply(); };
+    let drag = null;
+    box.onpointerdown = e => { drag = [e.clientX - x, e.clientY - y]; box.setPointerCapture(e.pointerId); };
+    box.onpointermove = e => { if (!drag) return; x = e.clientX - drag[0]; y = e.clientY - drag[1]; apply(); };
+    box.onpointerup = () => drag = null;
+    const end = v => { M.classList.remove('on'); URL.revokeObjectURL(url); res(v); };
+    $('#cropX').onclick = () => end('cancel');
+    $('#cropSkip').onclick = () => end(null);
+    $('#cropOk').onclick = async () => {
+      $('#cropOk').disabled = true;
+      try {
+        const c = document.createElement('canvas'); c.width = job.w; c.height = job.h; const g = c.getContext('2d');
+        g.imageSmoothingQuality = 'high'; const k = job.w / W;
+        g.drawImage(im, x * k, y * k, nw * s * k, nh * s * k);
+        let blob = await new Promise(r => c.toBlob(r, 'image/webp', 0.8));
+        if (!blob || blob.type !== 'image/webp') blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+        $('#cropInfo').textContent = `${Math.round(blob.size / 1024)} KB · uploading…`; $('#upBar').style.width = '40%';
+        const u = await upload(blob, job.kind, job.name);
+        $('#upBar').style.width = '100%'; end(u);
+      } catch (e) { toast('Upload failed: ' + e.message); $('#cropInfo').textContent = 'Failed — try again'; }
+      finally { $('#cropOk').disabled = false; }
+    };
+  });
+}
+async function upload(blob, kind, name) {
+  if (!/^https:/.test(CFG.driveUpload)) throw new Error('Drive upload is not set up yet');
+  const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
+  const idToken = await user.getIdToken();
+  const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+  const resp = await fetch(CFG.driveUpload, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ project: CFG.firebase.projectId, idToken, kind, name: `${(name || kind).replace(/[^\w-]+/g, '_')}_${Date.now()}.${ext}`, mime: blob.type, data: b64 }) });
+  const j = await resp.json(); if (!j.ok) throw new Error(j.error || 'upload error');
+  return j.url;
+}
+
+/* ===== items ===== */
+function renderItems() {
+  const sel = $('#itemCat'), cur = sel.value; sel.innerHTML = '<option value="">All categories</option>' + catsAll().map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  const q = $('#itemQ').value.trim().toLowerCase(), f = $('#itemF').value;
+  const list = MENU.filter(i => !/packag/i.test(i.category || '') && (!q || i.name.toLowerCase().includes(q)) && (!sel.value || (i.category || '').trim() === sel.value) && (!f || (f === 'none' ? !(i.images || []).length : (i.images || []).length)));
+  const withP = MENU.filter(i => (i.images || []).length).length;
+  $('#itemStat').textContent = `${withP} / ${MENU.length} items have photos`;
+  $('#itemGrid').innerHTML = list.map(i => `<div class="it"><h4>${esc(i.name)} <span class="muted">· ₹${i.price} · ${esc(i.category || '')}</span></h4>
+    <div class="ims">${(i.images || []).map((u, k) => `<div class="th ${k ? '' : 'cover'}" style="background-image:url('${esc(img(u, 160))}')"><button class="x" data-del="${i.id}" data-k="${k}" title="Remove">✕</button>${k ? `<button class="s" data-cov="${i.id}" data-k="${k}" title="Make cover">★</button>` : ''}</div>`).join('') || '<span class="muted">No photo yet</span>'}</div>
+    <div class="row"><button class="btn g" data-gpt="${i.id}">ChatGPT</button><button class="btn p" data-add="${i.id}">＋ Photo</button></div></div>`).join('') || '<p class="muted">No items</p>';
+}
+['itemQ', 'itemCat', 'itemF'].forEach(id => $('#' + id).addEventListener('input', renderItems));
+const addPhotos = i => pick({ kind: 'items', name: i.name, title: i.name, w: 800, h: 800, multi: true, done: async urls => { await updateDoc(doc(db, 'menu', i.id), { images: arrayUnion(...urls) }); toast(`${urls.length} photo(s) saved`); } });
+$('#itemGrid').onclick = async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const id = t.dataset.gpt || t.dataset.add || t.dataset.del || t.dataset.cov, i = MENU.find(m => m.id === id); if (!i) return;
+  if (t.dataset.gpt) gpt(itemPrompt(i), () => addPhotos(i));
+  else if (t.dataset.add) addPhotos(i);
+  else if (t.dataset.del) { if (!confirm('Remove this photo from the item?')) return; const a = [...(i.images || [])]; a.splice(+t.dataset.k, 1); await updateDoc(doc(db, 'menu', id), { images: a }); }
+  else if (t.dataset.cov) { const a = [...(i.images || [])]; const [u] = a.splice(+t.dataset.k, 1); a.unshift(u); await updateDoc(doc(db, 'menu', id), { images: a }); }
+};
+
+/* ===== banners ===== */
+let bImg = null, bEdit = null;
+function renderBannerForm() {
+  const on = new Set([...document.querySelectorAll('#bItems .pill.on')].map(p => p.dataset.id));
+  $('#bItems').innerHTML = MENU.filter(i => !/packag|add ?on/i.test(i.category || '')).map(i => `<span class="pill ${on.has(i.id) ? 'on' : ''}" data-id="${i.id}">${esc(i.name)}</span>`).join('');
+  const L = $('#bLink'), cur = L.value;
+  L.innerHTML = '<option value="">Nothing (just a banner)</option><optgroup label="Category">' + catsAll().map(c => `<option value="cat:${esc(c)}">${esc(c)}</option>`).join('') + '</optgroup><optgroup label="Item">' + MENU.map(i => `<option value="item:${i.id}">${esc(i.name)}</option>`).join('') + '</optgroup>';
+  L.value = cur;
+}
+$('#bItems').onclick = e => { const p = e.target.closest('.pill'); if (!p) return; if (!p.classList.contains('on') && document.querySelectorAll('#bItems .pill.on').length >= 4) return toast('Pick at most 4'); p.classList.toggle('on'); };
+function prev() { $('#pTag').textContent = $('#bTag').value; $('#pTag').style.display = $('#bTag').value ? '' : 'none'; $('#pTitle').textContent = $('#bTitle').value || 'Your headline'; $('#pSub').textContent = $('#bSub').value; $('#bPrev').style.backgroundImage = bImg ? `url('${img(bImg, 900)}')` : ''; $('#bSave').disabled = !bImg || !$('#bTitle').value.trim(); }
+['bTag', 'bTitle', 'bSub'].forEach(id => $('#' + id).addEventListener('input', prev));
+const bUpload = () => pick({ kind: 'banners', name: $('#bTitle').value || 'banner', title: 'Banner', w: 1200, h: 500, done: async ([u]) => { bImg = u; prev(); toast('Picture ready — now Save banner'); } });
+$('#bUp').onclick = bUpload;
+$('#bGpt').onclick = () => gpt(bannerPrompt(), bUpload);
+$('#bReset').onclick = () => { bImg = null; bEdit = null; ['bTag', 'bTitle', 'bSub'].forEach(id => $('#' + id).value = ''); $('#bLink').value = ''; document.querySelectorAll('#bItems .pill.on').forEach(p => p.classList.remove('on')); $('#bHead').textContent = 'New banner'; prev(); };
+$('#bSave').onclick = async () => {
+  const l = $('#bLink').value, b = { img: bImg, tag: $('#bTag').value.trim(), title: $('#bTitle').value.trim(), sub: $('#bSub').value.trim(), on: true, items: [...document.querySelectorAll('#bItems .pill.on')].map(p => p.dataset.id) };
+  if (l.startsWith('cat:')) b.cat = l.slice(4); if (l.startsWith('item:')) b.itemId = l.slice(5);
+  const list = [...(APPD.banners || [])];
+  if (bEdit != null) list[bEdit] = { ...list[bEdit], ...b, on: list[bEdit].on !== false }; else list.unshift(b);
+  await setDoc(appRef, { banners: list }, { merge: true }); toast('Banner saved — it is live in the customer app'); $('#bReset').click();
+};
+function renderBanners() {
+  const list = APPD.banners || [];
+  $('#bList').innerHTML = list.length ? list.map((b, k) => `<div class="row" style="border-bottom:1px dashed var(--line);padding:8px 0">
+    <div style="width:180px"><div class="bnp" style="background-image:url('${esc(img(b.img, 400))}')"><div class="o" style="padding:6px 8px"><h3 style="font-size:11px">${esc(b.title)}</h3></div></div></div>
+    <div style="flex:1;min-width:160px"><b>${esc(b.title)}</b><div class="muted">${esc(b.sub || '')}${b.cat ? ' · opens ' + esc(b.cat) : ''}${b.itemId ? ' · opens item' : ''}</div></div>
+    <label class="chk"><input type="checkbox" data-on="${k}" ${b.on !== false ? 'checked' : ''}> Show</label>
+    <button class="btn" data-up="${k}" ${k ? '' : 'disabled'}>↑</button><button class="btn" data-ed="${k}">Edit</button><button class="btn d" data-rm="${k}">Delete</button></div>`).join('') : '<p class="muted">No banners yet — the app shows 2 default banners (free delivery + fresh juices).</p>';
+}
+$('#bList').onclick = async e => {
+  const t = e.target.closest('[data-on],[data-up],[data-ed],[data-rm]'); if (!t) return; const list = [...(APPD.banners || [])];
+  if (t.dataset.on != null) list[+t.dataset.on] = { ...list[+t.dataset.on], on: t.checked };
+  else if (t.dataset.up != null) { const k = +t.dataset.up; [list[k - 1], list[k]] = [list[k], list[k - 1]]; }
+  else if (t.dataset.rm != null) { if (!confirm('Delete this banner?')) return; list.splice(+t.dataset.rm, 1); }
+  else if (t.dataset.ed != null) { const k = +t.dataset.ed, b = list[k]; bEdit = k; bImg = b.img; $('#bTag').value = b.tag || ''; $('#bTitle').value = b.title || ''; $('#bSub').value = b.sub || ''; $('#bLink').value = b.cat ? 'cat:' + b.cat : (b.itemId ? 'item:' + b.itemId : ''); document.querySelectorAll('#bItems .pill').forEach(p => p.classList.toggle('on', (b.items || []).includes(p.dataset.id))); $('#bHead').textContent = 'Edit banner'; prev(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  await setDoc(appRef, { banners: list }, { merge: true });
+};
+
+/* ===== categories & bestsellers ===== */
+function renderCats() {
+  const ci = APPD.catImages || {};
+  $('#catGrid').innerHTML = catsAll().map(c => `<div class="it"><h4>${esc(c)}</h4><div class="ims">${ci[c] ? `<div class="th cover" style="border-radius:50%;background-image:url('${esc(img(ci[c], 160))}')"><button class="x" data-cdel="${esc(c)}">✕</button></div>` : '<span class="muted">Emoji shown</span>'}</div>
+    <div class="row"><button class="btn g" data-cgpt="${esc(c)}">ChatGPT</button><button class="btn p" data-cadd="${esc(c)}">＋ Photo</button></div></div>`).join('');
+  const best = new Set(APPD.bestsellers || []);
+  $('#bestBox').innerHTML = MENU.filter(i => !/packag|add ?on/i.test(i.category || '')).map(i => `<span class="pill ${best.has(i.id) ? 'on' : ''}" data-id="${i.id}">${(i.images || []).length ? '📷 ' : ''}${esc(i.name)}</span>`).join('');
+}
+const catPhoto = c => pick({ kind: 'categories', name: c, title: c, w: 240, h: 240, done: async ([u]) => { await setDoc(appRef, { catImages: { ...(APPD.catImages || {}), [c]: u } }, { merge: true }); toast('Saved'); } });
+$('#catGrid').onclick = async e => { const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.cgpt) gpt(catPrompt(t.dataset.cgpt), () => catPhoto(t.dataset.cgpt));
+  else if (t.dataset.cadd) catPhoto(t.dataset.cadd);
+  else if (t.dataset.cdel) { const m = { ...(APPD.catImages || {}) }; delete m[t.dataset.cdel]; await setDoc(appRef, { catImages: m }, { merge: true }); } };
+$('#bestBox').onclick = e => { const p = e.target.closest('.pill'); if (!p) return; if (!p.classList.contains('on') && document.querySelectorAll('#bestBox .pill.on').length >= 10) return toast('Max 10'); p.classList.toggle('on'); };
+$('#bestSave').onclick = async () => { await setDoc(appRef, { bestsellers: [...document.querySelectorAll('#bestBox .pill.on')].map(p => p.dataset.id) }, { merge: true }); toast('Bestsellers saved'); };
+$('#setSave').onclick = async () => { const v = Math.max(1, Math.min(30, parseFloat($('#radius').value) || 5)); await setDoc(appRef, { deliveryRadiusKm: v }, { merge: true }); toast('Saved'); };
+</script></body></html>

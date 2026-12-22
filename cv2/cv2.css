@@ -1,0 +1,104 @@
+/* Juice Therapy — customer app v2 (modern delivery-style UI).
+   Only used when a CUSTOMER is logged in; admin + outlet POS never load this markup. */
+#cv2{--bg:#fff8f1;--ink:#1f1a17;--mut:#7a6f66;--line:#efe4d8;--brand:#ff5a1f;--brand2:#ff9f1c;--leaf:#1f9d55;--card:#fff;--r:18px;
+  position:fixed;inset:0;z-index:150;overflow-y:auto;background:var(--bg);color:var(--ink);
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-overflow-scrolling:touch}
+#cv2 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#cv2 .wrap{max-width:480px;margin:0 auto;min-height:100%;padding-bottom:150px;position:relative}
+#cv2 button{font-family:inherit;cursor:pointer}
+#cv2 .top{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--bg) 88%,rgba(255,248,241,0));padding:12px 16px 8px}
+#cv2 .loc{display:flex;align-items:center;gap:10px}
+#cv2 .loc .pin{width:40px;height:40px;border-radius:12px;background:#ffe9dd;display:grid;place-items:center;font-size:19px;flex:0 0 40px}
+#cv2 .loc .lt{min-width:0;flex:1;cursor:pointer}
+#cv2 .loc b{display:block;font-size:15px}
+#cv2 .loc small{color:var(--mut);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cv2 .ibtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;font-size:17px;flex:0 0 40px;position:relative}
+#cv2 .ibtn .dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--brand)}
+#cv2 .search{margin-top:10px;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 14px;box-shadow:0 2px 10px rgba(80,40,0,.05)}
+#cv2 .search input{border:0;outline:0;flex:1;padding:12px 0;font-size:14px;font-family:inherit;background:transparent;color:var(--ink)}
+#cv2 .status{margin:4px 16px 0;display:flex;gap:6px;flex-wrap:wrap}
+#cv2 .chip{font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+#cv2 .chip.ok{color:var(--leaf);border-color:#bfe8cf;background:#effaf3}
+#cv2 .chip.bad{color:#c0392b;border-color:#f3c2bb;background:#fdf0ee}
+#cv2 .banners{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 16px 4px;scrollbar-width:none}
+#cv2 .banners::-webkit-scrollbar,#cv2 .cats::-webkit-scrollbar,#cv2 .hscroll::-webkit-scrollbar{display:none}
+#cv2 .bn{flex:0 0 88%;scroll-snap-align:center;height:156px;border-radius:22px;position:relative;overflow:hidden;color:#fff;padding:16px 18px;display:flex;flex-direction:column;justify-content:flex-end;background-size:cover;background-position:center}
+#cv2 .bn.img::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.1) 75%)}
+#cv2 .bn .art{position:absolute;right:-6px;bottom:-14px;font-size:112px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.25));transform:rotate(-8deg)}
+#cv2 .bn h3{margin:0;font-size:21px;line-height:1.12;max-width:66%;position:relative}
+#cv2 .bn p{margin:6px 0 0;font-size:12.5px;opacity:.94;max-width:66%;position:relative}
+#cv2 .bn .tag{align-self:flex-start;position:relative;font-size:10px;font-weight:800;letter-spacing:.08em;background:rgba(255,255,255,.24);padding:4px 8px;border-radius:999px;margin-bottom:auto}
+#cv2 h2.sec{font-size:17px;margin:20px 16px 10px;display:flex;justify-content:space-between;align-items:baseline}
+#cv2 .cats{display:flex;gap:12px;overflow-x:auto;padding:0 16px 4px;scrollbar-width:none}
+#cv2 .cat{flex:0 0 auto;width:72px;text-align:center;font-size:11.5px;font-weight:600;color:var(--ink);background:none;border:0;padding:0}
+#cv2 .cat .c{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font-size:29px;border:2px solid transparent;overflow:hidden;background-size:cover;background-position:center}
+#cv2 .cat.on .c{border-color:var(--brand)}
+#cv2 .cat.on{color:var(--brand)}
+#cv2 .hscroll{display:flex;gap:12px;overflow-x:auto;padding:0 16px 6px;scrollbar-width:none}
+#cv2 .best{flex:0 0 152px;background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+#cv2 .ph{height:112px;display:grid;place-items:center;font-size:52px;position:relative;background-size:cover;background-position:center}
+#cv2 .ph .n{position:absolute;right:6px;bottom:6px;font-size:10px;font-weight:800;background:rgba(0,0,0,.55);color:#fff;padding:2px 6px;border-radius:999px}
+#cv2 .best .b{padding:9px 10px 10px}
+#cv2 .best b{font-size:13px;display:block;line-height:1.22;height:32px;overflow:hidden}
+#cv2 .row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
+#cv2 .pr{font-weight:800;font-size:14px}
+#cv2 .add{border:1.5px solid var(--brand);color:var(--brand);background:#fff;font-weight:800;font-size:12px;border-radius:10px;padding:6px 14px}
+#cv2 .step{display:inline-flex;align-items:center;background:var(--brand);color:#fff;border-radius:10px;overflow:hidden;font-weight:800;font-size:13px}
+#cv2 .step button{background:none;border:0;color:#fff;width:28px;height:30px;font-size:16px}
+#cv2 .step span{min-width:18px;text-align:center}
+#cv2 .list{padding:0 16px}
+#cv2 .item{display:flex;gap:12px;padding:14px 0;border-bottom:1px dashed var(--line)}
+#cv2 .item .t{flex:1;min-width:0}
+#cv2 .item b{font-size:14.5px;display:block}
+#cv2 .item .d{font-size:12px;color:var(--mut);margin-top:3px}
+#cv2 .vg{width:14px;height:14px;border:1.5px solid var(--leaf);border-radius:3px;display:inline-grid;place-items:center;margin-right:6px;vertical-align:-2px}
+#cv2 .vg i{width:6px;height:6px;border-radius:50%;background:var(--leaf)}
+#cv2 .vg.nv{border-color:#c0392b}#cv2 .vg.nv i{background:#c0392b}
+#cv2 .item .im{width:100px;flex:0 0 100px;position:relative}
+#cv2 .item .im .ph{height:92px;border-radius:14px;font-size:40px}
+#cv2 .item .im .add,#cv2 .item .im .step{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);box-shadow:0 4px 10px rgba(0,0,0,.12)}
+#cv2 .empty{text-align:center;color:var(--mut);padding:30px 0;font-size:14px}
+#cv2 .cartbar{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;width:min(448px,calc(100% - 32px));background:var(--leaf);color:#fff;border-radius:16px;padding:12px 16px;display:none;align-items:center;justify-content:space-between;font-weight:700;box-shadow:0 10px 24px rgba(31,157,85,.35);z-index:6;border:0;font-size:14px;text-align:left}
+#cv2 .cartbar small{display:block;font-weight:600;opacity:.92;font-size:11px}
+#cv2 .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(480px,100%);background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 0 calc(10px + env(safe-area-inset-bottom));z-index:6}
+#cv2 .nav button{background:none;border:0;text-align:center;font-size:10.5px;font-weight:700;color:var(--mut);padding:0 8px}
+#cv2 .nav button i{display:block;font-style:normal;font-size:20px;margin-bottom:2px}
+#cv2 .nav button.on{color:var(--brand)}
+#cv2 .pane{display:none}#cv2 .pane.on{display:block}
+#cv2 .pg{padding:16px}
+#cv2 .pg h1{font-size:22px;margin:4px 0 14px}
+#cv2 .box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+#cv2 .hist{background:#0f2744;border-radius:16px;padding:6px;color:#e5e7eb}
+#cv2 .pts{background:linear-gradient(135deg,#ff5a1f,#ff9f1c);color:#fff;border-radius:20px;padding:20px;text-align:center;margin-bottom:14px}
+#cv2 .pts b{display:block;font-size:44px;line-height:1.1}
+#cv2 .sheet{position:fixed;inset:0;background:rgba(20,10,0,.45);z-index:60;display:none;align-items:flex-end;justify-content:center}
+#cv2 .sheet.on{display:flex}
+#cv2 .sheet .in{background:var(--bg);width:min(480px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+#cv2 .sheet h3{margin:4px 0 12px;display:flex;justify-content:space-between;align-items:center}
+#cv2 .x{background:#fff;border:1px solid var(--line);width:34px;height:34px;border-radius:50%;font-size:16px}
+#cv2 .prog{height:8px;background:#f2e6da;border-radius:99px;overflow:hidden;margin-top:8px}
+#cv2 .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--brand2),var(--leaf))}
+#cv2 .bill div{display:flex;justify-content:space-between;font-size:13px;padding:4px 0}
+#cv2 .bill .tot{font-weight:800;font-size:15px;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
+#cv2 .cta{width:100%;background:var(--brand);color:#fff;border:0;border-radius:14px;padding:14px;font-weight:800;font-size:15px}
+#cv2 .cta.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);margin-top:8px}
+#cv2 .cta:disabled{opacity:.5}
+#cv2 .seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+#cv2 .seg button{flex:1;text-align:center;font-size:13px;font-weight:700;padding:9px;border-radius:9px;border:0;background:none;color:var(--ink)}
+#cv2 .seg button.on{background:var(--ink);color:#fff}
+#cv2 .note{font-size:11.5px;color:var(--mut)}
+#cv2 .in-input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);font-family:inherit;font-size:14px;margin:6px 0 12px;background:#fff;color:var(--ink)}
+#cv2 #cv2map{height:270px;border-radius:16px;border:1px solid var(--line);z-index:1}
+#cv2 .ci{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+#cv2 .ci .nm{font-size:13.5px;min-width:0;flex:1}
+#cv2 .pc{font-size:11px;color:var(--mut);margin-top:3px;display:flex;align-items:center;gap:6px}
+#cv2 .pc button{border:1px solid var(--line);background:#fff;border-radius:7px;width:22px;height:22px;font-size:12px}
+#cv2 .edit{background:#fff4d6;border:1px solid #f5d77c;color:#7a5a00;border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-bottom:12px}
+#cv2 .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:18px;scrollbar-width:none}
+#cv2 .gal img{flex:0 0 100%;width:100%;aspect-ratio:1/1;object-fit:cover;scroll-snap-align:center}
+#cv2 .bigph{aspect-ratio:1/1;border-radius:18px;display:grid;place-items:center;font-size:110px}
+#cv2 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:140px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:70;display:none}
+
+/* old floating install buttons are replaced by the chip in the cv2 header */
+body.cv2on #pwaInstallBtn,body.cv2on #iosInstallBtn{display:none!important}
+#cv2 .inst{font-size:11.5px;font-weight:800;padding:6px 10px;border-radius:999px;background:var(--ink);color:#fff;border:0}

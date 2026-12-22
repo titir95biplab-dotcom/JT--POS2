@@ -310,6 +310,7 @@ async function trackUserActivity(phone) {
 .kot-item-row { display: flex; gap: 5px; margin-bottom: 2px; }
 .kot-footer { text-align: center; font-size: 0.8rem; margin-top: 5px; }
     </style>
+    <link rel="stylesheet" href="cv2/cv2.css">
 </head>
 <body>
 
@@ -1707,6 +1708,14 @@ async function sendDeliveryToOutletWhatsApp(items, total, phone, name) {
     const storeName = (STATE.storeSettings && STATE.storeSettings.name) || 'Juice Therapy Majherhati';
 
     let locLine = '\n📍 Location: (please tap 📎 → Location to share)';
+    // Location the customer pinned on the map in the new customer app (cv2) wins over raw GPS.
+    let _pl = STATE.custDeliveryLoc || null;
+    if (!_pl && STATE.role === 'customer') { try { _pl = JSON.parse(localStorage.getItem('jt_cv2_loc') || 'null'); } catch (e) {} }
+    if (_pl && typeof _pl.lat === 'number') {
+        locLine = `\n📍 Delivery location: https://maps.google.com/?q=${_pl.lat},${_pl.lng}`;
+        if (_pl.house) locLine += `\n🏠 ${_pl.house}`;
+        if (_pl.addr) locLine += `\n🗺️ ${_pl.addr}`;
+    } else
     try {
         const pos = await new Promise((resolve, reject) => {
             if (!navigator.geolocation) return reject('no geo');
@@ -3415,9 +3424,11 @@ async function restoreCustomerSession(phone) {
     requestNotificationPermission();
 
     showPanel('customerPanel');
+    if (window.cv2) window.cv2.start(); // modern customer UI (cv2/cv2.js)
         }
 
         function logout() {
+    if (window.cv2) window.cv2.stop();
     // 1. CLEAR CUSTOMER SESSION
     localStorage.removeItem('mh_cust_phone');
     
@@ -5140,7 +5151,7 @@ function filterMenu(text) {
             const targetCart = STATE.role === 'customer' ? STATE.custCart : STATE.cart;
             const existing = targetCart.find(c => c.id === itemId);
             if(existing) existing.qty++;
-            else targetCart.push({ ...item, qty: 1, parcelQty: 0 });
+            else { const { images, ...base } = item; targetCart.push({ ...base, qty: 1, parcelQty: 0 }); } // photos stay on the menu doc, not in orders
             renderActiveCart();
         }
 
@@ -8605,5 +8616,7 @@ async function loadActiveUsersReport() {
     </p>
 </div>
 
+<script>window.CV2_OUTLET = { deliveryTime: '12:30 PM - 9:30 PM' };</script>
+<script src="cv2/cv2.js" defer></script>
 </body>
 </html>
