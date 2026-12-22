@@ -3,6 +3,7 @@
  "items": {
   "baked cheesy chicken momo": "cv2/ai/items/baked_cheesy_chicken_momo.webp",
   "baked cheesy french fries": "cv2/ai/items/baked_cheesy_french_fries.webp",
+  "black gold coffee": "cv2/ai/items/black_gold_coffee.webp",
   "brownie milkshake": "cv2/ai/items/brownie_milkshake.webp",
   "brownie thickshake": "cv2/ai/items/brownie_thickshake.webp",
   "cheesy chicken popcorn": "cv2/ai/items/cheesy_chicken_popcorn.webp",
@@ -19,6 +20,8 @@
   "combo 2": "cv2/ai/items/combo_2.webp",
   "creamy chicken grilled sandwich": "cv2/ai/items/creamy_chicken_grilled_sandwich.webp",
   "creamy veg corn grilled sandwich": "cv2/ai/items/creamy_veg_corn_grilled_sandwich.webp",
+  "crispy chicken salad": "cv2/ai/items/crispy_chicken_salad.webp",
+  "crispy chicken sandwich": "cv2/ai/items/crispy_chicken_sandwich.webp",
   "double crispy chicken roll": "cv2/ai/items/double_crispy_chicken_roll.webp",
   "fried chicken momo": "cv2/ai/items/fried_chicken_momo.webp",
   "gold hot coffee": "cv2/ai/items/gold_hot_coffee.webp",
@@ -29,6 +32,7 @@
   "peri peri french fries": "cv2/ai/items/peri_peri_french_fries.webp",
   "roasted chicken salad": "cv2/ai/items/roasted_chicken_salad.webp",
   "tandoori chicken roll": "cv2/ai/items/tandoori_chicken_roll.webp",
+  "tandoori chicken sandwich": "cv2/ai/items/tandoori_chicken_sandwich.webp",
   "tandoori mayo corn sandwich": "cv2/ai/items/tandoori_mayo_corn_sandwich.webp",
   "vanilla icecream shake": "cv2/ai/items/vanilla_icecream_shake.webp",
   "watermelon milkshake": "cv2/ai/items/watermelon_milkshake.webp",
@@ -72,6 +76,8 @@
   "mexican red sauce veg pasta": "https://lh3.googleusercontent.com/d/1WjrQwcQYzbILYMuAcHGa3WoLu_kjaPDk=w800",
   "kreamy kitkat": "https://lh3.googleusercontent.com/d/1IA_5uEnSMkwAZnKxkxEImOvv-WCDRaOk=w800"
  },
- "cats": {},
+ "cats": {
+  "burger": "cv2/ai/cats/cat_burger.webp"
+ },
  "banners": []
 }
