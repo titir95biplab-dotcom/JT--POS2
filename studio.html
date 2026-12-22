@@ -109,7 +109,12 @@ const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&
 const img = (u, w) => !u ? '' : /lh3\.googleusercontent\.com\/d\//.test(u) ? u.replace(/=w\d+.*$/, '') + '=w' + w : u;
 const toast = t => { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2800); };
 $('#outletName').textContent = CFG.outlet;
-let MENU = [], CATS = [], APPD = {}, user = null;
+let MENU = [], CATS = [], APPD = {}, user = null, AI = {};
+// Ready-made photos that ship with the app (cv2/ai/manifest.json). The customer app shows one only when the item has
+// no photo of its own; "Hide" turns it off for that item (menu doc noAiPhoto = true).
+const nkey = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const aiOf = i => AI[nkey(i.name)];
+fetch('cv2/ai/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(m => { AI = (m && m.items) || {}; if (MENU.length) renderItems(); }).catch(() => { });
 const appRef = doc(db, 'settings', 'customerApp');
 
 onAuthStateChanged(auth, async u => {
@@ -207,18 +212,23 @@ async function upload(blob, kind, name) {
 function renderItems() {
   const sel = $('#itemCat'), cur = sel.value; sel.innerHTML = '<option value="">All categories</option>' + catsAll().map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('');
   const q = $('#itemQ').value.trim().toLowerCase(), f = $('#itemF').value;
-  const list = MENU.filter(i => !/packag/i.test(i.category || '') && (!q || i.name.toLowerCase().includes(q)) && (!sel.value || (i.category || '').trim() === sel.value) && (!f || (f === 'none' ? !(i.images || []).length : (i.images || []).length)));
-  const withP = MENU.filter(i => (i.images || []).length).length;
-  $('#itemStat').textContent = `${withP} / ${MENU.length} items have photos`;
+  const has = i => (i.images || []).length || (aiOf(i) && !i.noAiPhoto);
+  const list = MENU.filter(i => !/packag/i.test(i.category || '') && (!q || i.name.toLowerCase().includes(q)) && (!sel.value || (i.category || '').trim() === sel.value) && (!f || (f === 'none' ? !has(i) : has(i))));
+  const withP = MENU.filter(i => (i.images || []).length).length, withAI = MENU.filter(i => !(i.images || []).length && aiOf(i) && !i.noAiPhoto).length;
+  $('#itemStat').textContent = `${withP} / ${MENU.length} items have your photos` + (withAI ? ` · ${withAI} use a ready-made photo` : '');
   $('#itemGrid').innerHTML = list.map(i => `<div class="it"><h4>${esc(i.name)} <span class="muted">· ₹${i.price} · ${esc(i.category || '')}</span></h4>
-    <div class="ims">${(i.images || []).map((u, k) => `<div class="th ${k ? '' : 'cover'}" style="background-image:url('${esc(img(u, 160))}')"><button class="x" data-del="${i.id}" data-k="${k}" title="Remove">✕</button>${k ? `<button class="s" data-cov="${i.id}" data-k="${k}" title="Make cover">★</button>` : ''}</div>`).join('') || '<span class="muted">No photo yet</span>'}</div>
+    <div class="ims">${(i.images || []).map((u, k) => `<div class="th ${k ? '' : 'cover'}" style="background-image:url('${esc(img(u, 160))}')"><button class="x" data-del="${i.id}" data-k="${k}" title="Remove">✕</button>${k ? `<button class="s" data-cov="${i.id}" data-k="${k}" title="Make cover">★</button>` : ''}</div>`).join('') || (aiOf(i) ? (i.noAiPhoto ? `<span class="muted">Ready-made photo hidden</span> <button class="btn" data-aion="${i.id}">Show it</button>`
+      : `<div class="th cover" style="background-image:url('${esc(aiOf(i))}')"><span style="position:absolute;left:4px;bottom:4px;background:#34194f;color:#fff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:5px">AUTO</span><button class="x" data-aioff="${i.id}" title="Hide this ready-made photo">✕</button></div><span class="muted" style="font-size:12px">Shown until you add your own photo</span>`)
+      : '<span class="muted">No photo yet</span>')}</div>
     <div class="row"><button class="btn g" data-gpt="${i.id}">ChatGPT</button><button class="btn p" data-add="${i.id}">＋ Photo</button></div></div>`).join('') || '<p class="muted">No items</p>';
 }
 ['itemQ', 'itemCat', 'itemF'].forEach(id => $('#' + id).addEventListener('input', renderItems));
 const addPhotos = i => pick({ kind: 'items', name: i.name, title: i.name, w: 800, h: 800, multi: true, done: async urls => { await updateDoc(doc(db, 'menu', i.id), { images: arrayUnion(...urls) }); toast(`${urls.length} photo(s) saved`); } });
 $('#itemGrid').onclick = async e => {
   const t = e.target.closest('button'); if (!t) return;
-  const id = t.dataset.gpt || t.dataset.add || t.dataset.del || t.dataset.cov, i = MENU.find(m => m.id === id); if (!i) return;
+  const id = t.dataset.gpt || t.dataset.add || t.dataset.del || t.dataset.cov || t.dataset.aioff || t.dataset.aion, i = MENU.find(m => m.id === id); if (!i) return;
+  if (t.dataset.aioff) { if (!confirm('Hide the ready-made photo for this item? (You can show it again later.)')) return; await updateDoc(doc(db, 'menu', id), { noAiPhoto: true }); return; }
+  if (t.dataset.aion) { await updateDoc(doc(db, 'menu', id), { noAiPhoto: false }); return; }
   if (t.dataset.gpt) gpt(itemPrompt(i), () => addPhotos(i));
   else if (t.dataset.add) addPhotos(i);
   else if (t.dataset.del) { if (!confirm('Remove this photo from the item?')) return; const a = [...(i.images || [])]; a.splice(+t.dataset.k, 1); await updateDoc(doc(db, 'menu', id), { images: a }); }

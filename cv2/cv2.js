@@ -17,7 +17,15 @@
   // Drive / lh3 photo URLs accept a size suffix — ask for just what the slot needs.
   const img = (u, w) => !u ? '' : /lh3\.googleusercontent\.com\/d\//.test(u) ? u.replace(/=w\d+.*$/, '') + '=w' + w : u;
 
-  const cv = { app: {}, cat: 'All', q: '', tab: 'home', started: false, map: null, pin: null };
+  const cv = { app: {}, cat: 'All', q: '', tab: 'home', started: false, map: null, pin: null, ai: { items: {}, banners: [] } };
+  // Ready-made photos ship with the app (cv2/ai/…). An item's own photos (Studio) always win; Studio can switch the
+  // ready-made one off per item (noAiPhoto). Keys are the item name lower-cased with non-letters → single spaces.
+  const nkey = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const pics = i => { const own = (i && i.images) || []; if (own.length || !i || i.noAiPhoto) return own; const a = cv.ai.items[nkey(i.name)]; return a ? [a] : []; };
+  function loadAI() {
+    if (cv._aiLoading) return; cv._aiLoading = true;
+    fetch('cv2/ai/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(m => { if (m) { cv.ai = Object.assign({ items: {}, banners: [] }, m); if (cv.started) { renderBanners(); renderAll(); } } }).catch(() => { });
+  }
   const LS = 'jt_cv2_loc';
   const OUT = () => Object.assign({ deliveryTime: '12:30 PM - 9:30 PM' }, window.CV2_OUTLET || {});
   const S = () => (typeof STATE !== 'undefined' && STATE.storeSettings) || {};
@@ -43,8 +51,8 @@
   const count = () => (STATE.custCart || []).reduce((s, i) => s + i.qty, 0);
 
   function ph(i, w, cls) {
-    const u = (i.images || [])[0];
-    const n = (i.images || []).length > 1 ? `<span class="n">${i.images.length} 📷</span>` : '';
+    const P = pics(i), u = P[0];
+    const n = P.length > 1 ? `<span class="n">${P.length} 📷</span>` : '';
     return u ? `<div class="ph ${cls || ''}" style="background-image:url('${esc(img(u, w))}');background-color:${bgOf(i.name)}">${n}</div>`
       : `<div class="ph ${cls || ''}" style="background:${bgOf(i.name)}">${emo(i.category)}</div>`;
   }
@@ -181,10 +189,11 @@
   function renderBanners() {
     const s = S(), min = (typeof s.minOrderValue === 'number') ? s.minOrderValue : 200;
     let bs = (cv.app.banners || []).map((b, i) => ({ ...b, i })).filter(b => b.on !== false);
+    if (!bs.length && (cv.ai.banners || []).length) bs = cv.ai.banners.filter(b => !b.cat || cats().includes(b.cat)).map(b => Object.assign({}, b, { title: (b.title || '').replace('{min}', min) }));
     if (!bs.length) bs = [{ title: min > 0 ? `Free home delivery above ₹${min}` : 'Home delivery available', sub: 'Fresh juices & snacks at your door', tag: 'DELIVERY', art: '🛵', grad: 'linear-gradient(135deg,#1f9d55,#7bd389)' },
       { title: 'Fresh juices, made to order', sub: 'No preservatives · cold & fresh', tag: 'FRESH', art: '🍉', grad: 'linear-gradient(135deg,#34194f,#c2357f)' }];
     $('#cv2 .banners').innerHTML = bs.map(b => b.img
-      ? `<div class="bn img" data-act="banner" data-i="${b.i}" style="background-image:url('${esc(img(b.img, 900))}')">${b.tag ? `<span class="tag">${esc(b.tag)}</span>` : ''}${b.title ? `<h3>${esc(b.title)}</h3>` : ''}${b.sub ? `<p>${esc(b.sub)}</p>` : ''}</div>`
+      ? `<div class="bn img" ${b.i != null ? `data-act="banner" data-i="${b.i}"` : (b.cat ? `data-cat="${esc(b.cat)}"` : '')} style="background-image:url('${esc(img(b.img, 900))}')">${b.tag ? `<span class="tag">${esc(b.tag)}</span>` : ''}${b.title ? `<h3>${esc(b.title)}</h3>` : ''}${b.sub ? `<p>${esc(b.sub)}</p>` : ''}</div>`
       : `<div class="bn" ${b.i != null ? `data-act="banner" data-i="${b.i}"` : ''} style="background:${b.grad || 'linear-gradient(135deg,#7b2cbf,#ff6b9d)'}"><span class="tag">${esc(b.tag || 'OFFER')}</span><h3>${esc(b.title || '')}</h3><p>${esc(b.sub || '')}</p><div class="art">${b.art || '🥤'}</div></div>`).join('');
     clearInterval(cv._bt);
     const row = $('#cv2 .banners');
@@ -193,14 +202,15 @@
   function renderCats() {
     const ci = cv.app.catImages || {};
     $('#cv2 .cats').innerHTML = ['All', ...cats()].map(c => {
-      const u = ci[c], st = u ? `background-image:url('${esc(img(u, 160))}')` : `background:${bgOf(c)}`;
+      // no category photo set in Studio → use the photo of the first item in that category
+      const u = ci[c] || (c !== 'All' && (pics(items().find(i => (i.category || '').trim() === c && pics(i).length)) || [])[0]), st = u ? `background-image:url('${esc(img(u, 160))}')` : `background:${bgOf(c)}`;
       return `<button class="cat ${c === cv.cat ? 'on' : ''}" data-cat="${esc(c)}"><div class="c" style="${st}">${u ? '' : (c === 'All' ? '🍽️' : emo(c))}</div>${esc(c)}</button>`;
     }).join('');
   }
   function bestList() {
     const all = items(), ids = cv.app.bestsellers || [];
     let b = ids.map(id => all.find(i => i.id === id)).filter(Boolean);
-    if (b.length < 3) b = b.concat(all.filter(i => (i.images || []).length && !b.includes(i))).slice(0, 8);
+    if (b.length < 3) b = b.concat(all.filter(i => pics(i).length && !b.includes(i))).slice(0, 8);
     return b;
   }
   function renderBest() {
@@ -229,7 +239,7 @@
   function openItem(id) {
     const i = items().find(x => x.id === id); if (!i) return;
     cv.itemId = id;
-    const ims = i.images || [];
+    const ims = pics(i);
     const gal = ims.length ? `<div class="gal">${ims.map(u => `<img loading="lazy" src="${esc(img(u, 720))}" alt="">`).join('')}</div>${ims.length > 1 ? `<p class="note" style="text-align:center">Swipe for ${ims.length} photos</p>` : ''}`
       : `<div class="bigph" style="background:${bgOf(i.name)}">${emo(i.category)}</div>`;
     $('#cv2 [data-s=item] .in').innerHTML = `<h3><span>${vg(i)}${esc(i.name)}</span><button class="x" data-close>✕</button></h3>${gal}
@@ -366,7 +376,7 @@
     const menu = items();
     box.innerHTML = list.map(o => {
       const del = o.orderType === 'delivery', st = (del && dEff(o) && DST[dEff(o)] && o.status !== 'cancelled') ? DST[dEff(o)] : (!del && o.status === 'pending' && kotOn(o)) ? (o.kotStatus === 'completed' ? ['🍽️', 'Ready', 'st-done'] : ['👨‍🍳', 'Preparing', 'st-prep']) : (ST[o.status] || ['•', o.status || '', 'st-prep']);
-      const its = o.items || [], thumbs = its.slice(0, 3).map(i => { const m = menu.find(x => x.id === i.id) || i; return `<span class="ot" style="${(m.images || [])[0] ? `background-image:url('${esc(img(m.images[0], 120))}')` : `background:${bgOf(i.name)}`}">${(m.images || [])[0] ? '' : emo(i.category || m.category)}</span>`; }).join('');
+      const its = o.items || [], thumbs = its.slice(0, 3).map(i => { const m = menu.find(x => x.id === i.id) || i, u = pics(m)[0]; return `<span class="ot" style="${u ? `background-image:url('${esc(img(u, 120))}')` : `background:${bgOf(i.name)}`}">${u ? '' : emo(i.category || m.category)}</span>`; }).join('');
       const steps = del ? ['Placed', 'Confirmed', 'Preparing', 'On the way', 'Delivered'] : ['Sent', 'Preparing', 'Served'];
       const lvl = del ? (dEff(o) ? ({ confirmed: 1, preparing: 2, out: 3, delivered: 4 })[dEff(o)] : (o.status === 'requested' ? 0 : 1))
         : (o.status === 'requested' ? 0 : o.status === 'pending' ? 1 : 2);
@@ -418,7 +428,11 @@
     const { doc, onSnapshot } = window.firebaseModules;
     cv.unsub = onSnapshot(doc(window.db, 'settings', 'customerApp'), s => { cv.app = s.exists() ? s.data() : {}; renderBanners(); renderAll(); }, () => { cv.app = {}; renderBanners(); });
   }
-  function start() {
+  async function start() {
+    // A delivery boy (Admin → 🛵 Deliveries) logging in with his phone gets the delivery panel instead.
+    const ph = typeof STATE !== 'undefined' && STATE.user && STATE.user.phone;
+    if (window.JTRider && ph) { const me = await window.JTRider.check(ph); if (me) { const d0 = $('#cv2'); if (d0) d0.style.display = 'none'; cv.started = false; return window.JTRider.start(me); } }
+    loadAI();
     if (!document.getElementById('cv2')) {
       if (!document.getElementById('cv2font')) { const f = document.createElement('link'); f.id = 'cv2font'; f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap'; document.head.appendChild(f); }
       shell();
@@ -432,7 +446,7 @@
     cv.started = true; cv.tab = 'home';
     listenApp(); listenOrders(); renderBanners(); renderAll(); tab('home');
   }
-  function stop() { if (cv._title) { document.title = cv._title; cv._title = null; } const tc = document.querySelector('meta[name=theme-color]'); if (tc && cv._tc) tc.content = cv._tc; cv.started = false; cv.unsub && cv.unsub(); cv.ounsub && cv.ounsub(); cv.ounsub = null; cv.of = null; const d = $('#cv2'); if (d) d.style.display = 'none'; document.body.classList.remove('cv2on'); }
+  function stop() { if (window.JTRider) window.JTRider.stop(); if (cv._title) { document.title = cv._title; cv._title = null; } const tc = document.querySelector('meta[name=theme-color]'); if (tc && cv._tc) tc.content = cv._tc; cv.started = false; cv.unsub && cv.unsub(); cv.ounsub && cv.ounsub(); cv.ounsub = null; cv.of = null; const d = $('#cv2'); if (d) d.style.display = 'none'; document.body.classList.remove('cv2on'); }
   window.cv2 = { start, stop, openLoc, toast };
 })();
 // cv2.js is deferred: if a saved customer session was restored before it loaded, start now.

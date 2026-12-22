@@ -6885,7 +6885,8 @@ async function deletePendingOrder(orderId) {
                         finalPaid: netPayable,
                         bonusEarned: newBonus,
                         paymentMode: payMode,
-                        billedBy: getActiveStaff()
+                        billedBy: getActiveStaff(),
+                        completedAt: Date.now()   // when it was billed: used by the bill-not-sent reminder (cv2/delivery.js)
                     };
 
                     // Add payment details based on mode
@@ -8648,7 +8649,7 @@ async function loadActiveUsersReport() {
 </div>
 
 <script>window.CV2_OUTLET = { deliveryTime: '12:30 PM - 9:30 PM' };</script>
-<script src="cv2/cv2.js" defer></script>
+<script src="cv2/rider.js" defer></script><script src="cv2/cv2.js" defer></script>
 <script src="cv2/delivery.js" defer></script>
 </body>
 </html>
