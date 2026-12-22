@@ -17,6 +17,10 @@
   // Drive / lh3 photo URLs accept a size suffix — ask for just what the slot needs.
   const img = (u, w) => !u ? '' : /lh3\.googleusercontent\.com\/d\//.test(u) ? u.replace(/=w\d+.*$/, '') + '=w' + w : u;
 
+  const WA_BUBBLE = 'M12.051 21.785h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z';
+  const WA_ICON = `<svg class="waI" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="${WA_BUBBLE}"/></svg>`;
+  const WAB_ICON = `<svg class="waI" viewBox="0 0 24 24" aria-hidden="true"><path d="${WA_BUBBLE}"/><path fill-rule="evenodd" d="M8.700 6.600h3.900c2 0 3.200 1 3.200 2.600 0 1-.5 1.800-1.400 2.200 1.200.3 1.900 1.200 1.900 2.400 0 1.900-1.400 3-3.600 3h-4zm2.200 1.800v2.200h1.300c.9 0 1.400-.4 1.400-1.100s-.5-1.100-1.400-1.100zm0 3.900v2.700h1.500c1 0 1.600-.5 1.600-1.350s-.6-1.350-1.600-1.350z"/></svg>`;
+  const CALL_ICON = '<svg class="callI" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.600 10.800a15.100 15.100 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25 11.400 11.400 0 0 0 3.600.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.2 2.450.57 3.570a1 1 0 0 1-.25 1.020z"/></svg>';
   const cv = { app: {}, cat: 'All', q: '', tab: 'home', started: false, map: null, pin: null, ai: { items: {}, banners: [] } };
   // Ready-made photos ship with the app (cv2/ai/…). An item's own photos (Studio) always win; Studio can switch the
   // ready-made one off per item (noAiPhoto). Keys are the item name lower-cased with non-letters → single spaces.
@@ -67,8 +71,8 @@
     d.innerHTML = `<div class="wrap">
       <div class="pane on" data-p="home">
         <div class="brandHd"><div class="bh1"><div class="lg"><img src="logo-192.png" alt=""></div>
-            <div class="bt"><b class="bName"></b><span class="bOut"></span></div>
-            <button class="inst" data-act="install" aria-label="Install the app" title="Install the app" hidden>📲</button><button class="ibtn" data-act="call" aria-label="Call outlet">📞</button></div>
+            <div class="bt"><b class="bName"></b><div class="btl"><span class="bOut"></span><button class="inst" data-act="install" hidden aria-label="Install the app">Install<u> app</u></button></div></div>
+            <button class="ibtn iwa" data-act="wa" aria-label="WhatsApp the outlet">${WA_ICON}</button><button class="ibtn" data-act="call" aria-label="Call the outlet">${CALL_ICON}</button></div>
           <div class="loc" data-act="loc"><div class="pin">📍</div><div class="lt"><b>Deliver to ▾</b><small class="addr"></small></div></div></div>
         <div class="top"><div class="search"><svg viewBox="0 0 24 24" class="sic"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search “cold coffee”, “momo”…" autocomplete="off">
           <button class="veg" data-act="veg" aria-label="Veg only"><span>VEG</span><i></i></button></div></div>
@@ -105,6 +109,9 @@
     </div>
     <button class="menuFab" data-act="menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>MENU</button>
     <div class="sheet" data-s="cats"><div class="in"></div></div>
+    <div class="sheet" data-s="wa"><div class="in"><h3>Chat on WhatsApp <button class="x" data-close>✕</button></h3><p class="note">Which one do you want to use?</p>
+      <button class="waOpt" data-act="waGo" data-app="wa"><i>${WA_ICON}</i><span><b>WhatsApp</b><small>Your normal WhatsApp</small></span><em>›</em></button>
+      <button class="waOpt" data-act="waGo" data-app="biz"><i>${WAB_ICON}</i><span><b>WhatsApp Business</b><small>If you use the Business app</small></span><em>›</em></button></div></div>
     <button class="cartbar"><div><span class="cbI"></span><small class="cbH"></small></div><div>View cart →</div></button>
     <div class="nav"><button class="on" data-tab="home"><i>🏠</i>Home</button><button data-tab="orders"><i>🧾</i>Orders</button><button data-tab="rewards"><i>🎁</i>Rewards</button><button data-tab="profile"><i>👤</i>Profile</button></div>
     <div class="sheet" data-s="cart"><div class="in"></div></div>
@@ -144,7 +151,8 @@
     else if (a === 'gps') gps();
     else if (a === 'saveLoc') saveLoc();
     else if (a === 'call') window.contactStore ? contactStore('call') : (location.href = 'tel:' + (S().phone || ''));
-    else if (a === 'wa') window.contactStore ? contactStore('whatsapp') : window.open('https://wa.me/91' + (S().phone || ''), '_blank');
+    else if (a === 'wa') openWa();
+    else if (a === 'waGo') { closeSheets(); goWa(t.dataset.app); }
     else if (a === 'map') { const o = outletLL(); window.open(o ? `https://maps.google.com/?q=${o[0]},${o[1]}` : 'https://maps.google.com/?q=' + encodeURIComponent(S().address || 'Juice Therapy'), '_blank'); }
     else if (a === 'veg') { cv.veg = !cv.veg; t.classList.toggle('on', cv.veg); renderList(); toast(cv.veg ? 'Showing veg items only' : 'Showing all items'); }
     else if (a === 'menu') openMenuSheet();
@@ -195,7 +203,7 @@
   function renderBanners() {
     const s = S(), min = (typeof s.minOrderValue === 'number') ? s.minOrderValue : 200;
     let bs = (cv.app.banners || []).map((b, i) => ({ ...b, i })).filter(b => b.on !== false);
-    if (!bs.length && (cv.ai.banners || []).length) bs = cv.ai.banners.filter(b => !b.cat || cats().includes(b.cat)).map(b => Object.assign({}, b, { title: (b.title || '').replace('{min}', min) }));
+    if (!bs.length && (cv.ai.banners || []).length) bs = cv.ai.banners.filter(b => !b.cat || cats().includes(b.cat)).filter((b, k, l) => l.findIndex(x => x.img === b.img) === k).map(b => Object.assign({}, b, { title: (b.title || '').replace('{min}', min) }));
     if (!bs.length) bs = [{ title: min > 0 ? `Free home delivery above ₹${min}` : 'Home delivery available', sub: 'Fresh juices & snacks at your door', tag: 'DELIVERY', art: '🛵', grad: 'linear-gradient(135deg,#1f9d55,#7bd389)' },
       { title: 'Fresh juices, made to order', sub: 'No preservatives · cold & fresh', tag: 'FRESH', art: '🍉', grad: 'linear-gradient(135deg,#34194f,#c2357f)' }];
     $('#cv2 .banners').innerHTML = bs.map(b => b.img
@@ -263,6 +271,23 @@
     $('#cv2 .cbH').textContent = STATE.custEditingOrderId ? '✏️ Editing your order' : (min > 0 ? (s >= min ? '🎉 FREE delivery unlocked' : `Add ₹${min - s} more for FREE delivery`) : '');
   }
   function renderAll() { if (!cv.started) return; renderHeader(); renderCats(); renderList(); renderBar(); if ($('#cv2 [data-s=cart]').classList.contains('on')) openCart(); if ($('#cv2 [data-s=item]').classList.contains('on') && cv.itemId) openItem(cv.itemId); }
+
+  /* ---------- WhatsApp to the outlet: a plain wa.me link opens whatever app the phone prefers, so the customer picks here ---------- */
+  const waPhone = () => '91' + String(S().phone || '').replace(/\D/g, '').slice(-10);
+  const isAndroid = /android/i.test(navigator.userAgent), isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  function openWa() {
+    if (!isAndroid && !isIOS) return window.open('https://wa.me/' + waPhone(), '_blank');   // computer: only WhatsApp Web
+    $('#cv2 [data-s=wa]').classList.add('on');
+  }
+  function goWa(app) {
+    const n = waPhone(), web = 'https://wa.me/' + n;
+    if (isAndroid) {   // name the exact app; if it is not installed Chrome falls back to the ordinary link
+      location.href = `intent://send?phone=${n}#Intent;scheme=whatsapp;package=${app === 'biz' ? 'com.whatsapp.w4b' : 'com.whatsapp'};S.browser_fallback_url=${encodeURIComponent(web)};end`;
+    } else {
+      const t0 = Date.now(); location.href = (app === 'biz' ? 'whatsapp-smb' : 'whatsapp') + '://send?phone=' + n;
+      setTimeout(() => { if (!document.hidden && Date.now() - t0 < 2600) location.href = web; }, 1600);
+    }
+  }
 
   function openMenuSheet() {
     const all = items().filter(i => !cv.veg || !isNV(i)), n = c => all.filter(i => (i.category || '').trim() === c).length;

@@ -306,3 +306,27 @@ body.cv2on #pwaInstallBtn,body.cv2on #iosInstallBtn{display:none!important}
 #cv2 .ibar .add{padding:10px 26px;font-size:14px}
 /* brand footer on white */
 #cv2 .brandFt{border-top:1px solid var(--line)}
+
+/* header: WhatsApp + call, install chip next to the outlet name */
+#cv2 .brandHd .bh1{gap:9px}
+#cv2 .brandHd .bt{margin-left:3px}
+#cv2 .brandHd .bt b{font-size:clamp(15.5px,4.55vw,18.5px);white-space:nowrap}
+#cv2 .btl{display:flex;align-items:center;gap:6px;margin-top:5px}
+#cv2 .btl .bOut{margin-top:0;white-space:nowrap}
+#cv2 .brandHd .inst{width:auto;height:auto;flex:0 0 auto;display:inline-block;padding:3px 10px;font-size:10.5px;font-weight:800;line-height:1.5;white-space:nowrap;background:#fff;color:var(--plum);position:relative}
+#cv2 .brandHd .inst::after{content:"";position:absolute;inset:-9px -4px}   /* easier to tap than it looks */
+#cv2 .brandHd .inst[hidden]{display:none}
+#cv2 .brandHd .ibtn{width:42px;height:42px;flex:0 0 42px;padding:0}
+#cv2 .brandHd .iwa{background:#25d366;border-color:#25d366;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+#cv2 .waI{width:22px;height:22px;fill:#fff;display:block}
+#cv2 .callI{width:21px;height:21px;fill:#fff;display:block}
+#cv2 .waOpt{display:flex;align-items:center;gap:14px;width:100%;margin-top:10px;padding:13px 14px;border:1.5px solid var(--line);background:#fff;border-radius:16px;text-align:left;color:var(--ink)}
+#cv2 .waOpt:active{background:#f1fbf5;border-color:#25d366}
+#cv2 .waOpt i{width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:#25d366;display:grid;place-items:center}
+#cv2 .waOpt[data-app=biz] i{background:#0b7a68}
+#cv2 .waOpt .waI{width:26px;height:26px}
+#cv2 .waOpt span{flex:1}#cv2 .waOpt b{display:block;font-size:15.5px;font-weight:800}#cv2 .waOpt small{display:block;margin-top:2px;font-size:12.5px;color:var(--mut)}
+#cv2 .waOpt em{font-style:normal;font-size:22px;color:var(--mut)}
+#cv2 .bn:only-child{flex-basis:100%}   /* a single banner fills the row */
+#cv2 .brandHd .inst u{text-decoration:none}
+@media (max-width:400px){#cv2 .brandHd .inst u{display:none}#cv2 .btl{gap:5px}#cv2 .btl .bOut{padding:3px 7px;letter-spacing:.04em;font-size:10px}#cv2 .brandHd .inst{padding:3px 8px;font-size:10px}#cv2 .brandHd .bh1{gap:8px}}
