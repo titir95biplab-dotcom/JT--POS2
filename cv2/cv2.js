@@ -21,6 +21,9 @@
   const LS = 'jt_cv2_loc';
   const OUT = () => Object.assign({ deliveryTime: '12:30 PM - 9:30 PM' }, window.CV2_OUTLET || {});
   const S = () => (typeof STATE !== 'undefined' && STATE.storeSettings) || {};
+  // Brand line shown to customers: "Juice Therapy Cafe" + outlet (from settings/store name, e.g. "Juice Therapy Nimta" → "Nimta").
+  const BRAND = () => OUT().brand || 'Juice Therapy Cafe';
+  const OUTLET = () => OUT().outlet || (S().name || '').replace(/juice\s*therapy(\s*caf[eé])?/i, '').trim();
   const loc = () => { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } };
   const radiusKm = () => Number(cv.app.deliveryRadiusKm) || 5;
   const outletLL = () => { const s = S(); return (typeof s.outletLat === 'number' && typeof s.outletLng === 'number') ? [s.outletLat, s.outletLng] : (OUT().latLng || (typeof OUTLET_SHOP_LAT !== 'undefined' ? [OUTLET_SHOP_LAT, OUTLET_SHOP_LNG] : null)); };
@@ -55,14 +58,17 @@
     const d = document.createElement('div'); d.id = 'cv2';
     d.innerHTML = `<div class="wrap">
       <div class="pane on" data-p="home">
-        <div class="top"><div class="loc"><div class="pin">📍</div><div class="lt" data-act="loc"><b>Deliver to ▾</b><small class="addr"></small></div>
-          <button class="inst" data-act="install" hidden>📲 Install</button><button class="ibtn" data-act="call" aria-label="Call outlet">📞</button></div>
-          <div class="search">🔍<input type="search" placeholder="Search “cold coffee”, “momo”…" autocomplete="off"></div></div>
+        <div class="brandHd"><div class="bh1"><div class="lg"><img src="logo-192.png" alt=""></div>
+            <div class="bt"><b class="bName"></b><span class="bOut"></span></div>
+            <button class="inst" data-act="install" aria-label="Install the app" title="Install the app" hidden>📲</button><button class="ibtn" data-act="call" aria-label="Call outlet">📞</button></div>
+          <div class="loc" data-act="loc"><div class="pin">📍</div><div class="lt"><b>Deliver to ▾</b><small class="addr"></small></div></div></div>
+        <div class="top"><div class="search">🔍<input type="search" placeholder="Search “cold coffee”, “momo”…" autocomplete="off"></div></div>
         <div class="status"></div>
         <div class="banners"></div>
         <h2 class="sec">What's on your mind?</h2><div class="cats"></div>
         <div class="bestW"><h2 class="sec">Bestsellers</h2><div class="hscroll best-row"></div></div>
         <h2 class="sec menuT">Full menu</h2><div class="list"></div>
+        <div class="brandFt"><img src="logo-192.png" alt=""><b class="bName"></b><span class="bAddr"></span><small>Fresh · Made to order · Served with love</small></div>
       </div>
       <div class="pane" data-p="orders"><div class="pg"><h1>Your orders</h1>
         <div class="seg oseg"><button class="on" data-of="active">Ongoing</button><button data-of="past">Past orders</button></div>
@@ -102,6 +108,9 @@
     document.body.appendChild(d);
     d.addEventListener('click', onClick);
     d.querySelector('.search input').addEventListener('input', e => { cv.q = e.target.value.trim().toLowerCase(); renderList(); });
+    // search bar floats over the brand band; give it a background once it sticks to the top
+    const top = d.querySelector('.top'), band = d.querySelector('.brandHd');
+    d.addEventListener('scroll', () => top.classList.toggle('stuck', cv.tab === 'home' && d.scrollTop > band.offsetHeight - 40), { passive: true });
   }
 
   function onClick(e) {
@@ -150,7 +159,11 @@
 
   /* ---------- home ---------- */
   function renderHeader() {
-    const s = S(), L = loc(), o = OUT();
+    const s = S(), L = loc(), o = OUT(), on = OUTLET();
+    document.querySelectorAll('#cv2 .bName').forEach(el => el.textContent = BRAND());
+    $('#cv2 .bOut').textContent = on ? on + ' outlet' : '';
+    $('#cv2 .bAddr').textContent = [on, (s.address || '').trim()].filter(Boolean).join(' · ');
+    const ttl = BRAND() + (on ? ' · ' + on : ''); if (cv.started && document.title !== ttl) { cv._title = cv._title || document.title; document.title = ttl; }
     document.querySelectorAll('#cv2 .addr').forEach(el => el.textContent = L ? (L.house ? L.house + ', ' : '') + (L.addr || 'Pinned location') : 'Tap to set your delivery location');
     const open = s.isOpen !== false, t1 = fmtT(s.openTime), t2 = fmtT(s.closeTime);
     const min = (typeof s.minOrderValue === 'number') ? s.minOrderValue : 200;
@@ -161,7 +174,7 @@
     const nm0 = ((STATE.user && STATE.user.name) || '?').trim(); $('#cv2 .av').textContent = nm0.charAt(0).toUpperCase();
     $('#cv2 .pPts').textContent = `${STATE.custAvailPoints || 0} bonus points`;
     $('#cv2 .ptsN').textContent = STATE.custAvailPoints || 0;
-    $('#cv2 .outletCard').innerHTML = `<div class="oc1"><div class="ocI">🧃</div><div><b>${esc(s.name || 'Juice Therapy')}</b><div class="note">${esc(s.address || '')}</div></div></div>
+    $('#cv2 .outletCard').innerHTML = `<div class="oc1"><div class="ocI"><img src="logo-192.png" alt=""></div><div><b>${esc(BRAND() + (on ? ' · ' + on : ''))}</b><div class="note">${esc(s.address || '')}</div></div></div>
       <div class="oc2"><span>🕒 ${t1 && t2 ? t1 + ' – ' + t2 : '—'}</span><span>🛵 ${esc(o.deliveryTime)}</span></div>
       <div class="oc3"><button data-act="call">📞 Call</button><button data-act="wa">💬 WhatsApp</button><button data-act="map">🧭 Directions</button></div>`;
   }
@@ -169,7 +182,7 @@
     const s = S(), min = (typeof s.minOrderValue === 'number') ? s.minOrderValue : 200;
     let bs = (cv.app.banners || []).map((b, i) => ({ ...b, i })).filter(b => b.on !== false);
     if (!bs.length) bs = [{ title: min > 0 ? `Free home delivery above ₹${min}` : 'Home delivery available', sub: 'Fresh juices & snacks at your door', tag: 'DELIVERY', art: '🛵', grad: 'linear-gradient(135deg,#1f9d55,#7bd389)' },
-      { title: 'Fresh juices, made to order', sub: 'No preservatives · cold & fresh', tag: 'FRESH', art: '🧃', grad: 'linear-gradient(135deg,#ff5a1f,#ffb703)' }];
+      { title: 'Fresh juices, made to order', sub: 'No preservatives · cold & fresh', tag: 'FRESH', art: '🍉', grad: 'linear-gradient(135deg,#34194f,#c2357f)' }];
     $('#cv2 .banners').innerHTML = bs.map(b => b.img
       ? `<div class="bn img" data-act="banner" data-i="${b.i}" style="background-image:url('${esc(img(b.img, 900))}')">${b.tag ? `<span class="tag">${esc(b.tag)}</span>` : ''}${b.title ? `<h3>${esc(b.title)}</h3>` : ''}${b.sub ? `<p>${esc(b.sub)}</p>` : ''}</div>`
       : `<div class="bn" ${b.i != null ? `data-act="banner" data-i="${b.i}"` : ''} style="background:${b.grad || 'linear-gradient(135deg,#7b2cbf,#ff6b9d)'}"><span class="tag">${esc(b.tag || 'OFFER')}</span><h3>${esc(b.title || '')}</h3><p>${esc(b.sub || '')}</p><div class="art">${b.art || '🥤'}</div></div>`).join('');
@@ -415,10 +428,11 @@
       setInterval(() => cv.started && renderHeader(), 5000);
     }
     $('#cv2').style.display = ''; document.body.classList.add('cv2on');
+    const tc = document.querySelector('meta[name=theme-color]'); if (tc) { cv._tc = cv._tc || tc.content; tc.content = '#34194f'; }
     cv.started = true; cv.tab = 'home';
     listenApp(); listenOrders(); renderBanners(); renderAll(); tab('home');
   }
-  function stop() { cv.started = false; cv.unsub && cv.unsub(); cv.ounsub && cv.ounsub(); cv.ounsub = null; cv.of = null; const d = $('#cv2'); if (d) d.style.display = 'none'; document.body.classList.remove('cv2on'); }
+  function stop() { if (cv._title) { document.title = cv._title; cv._title = null; } const tc = document.querySelector('meta[name=theme-color]'); if (tc && cv._tc) tc.content = cv._tc; cv.started = false; cv.unsub && cv.unsub(); cv.ounsub && cv.ounsub(); cv.ounsub = null; cv.of = null; const d = $('#cv2'); if (d) d.style.display = 'none'; document.body.classList.remove('cv2on'); }
   window.cv2 = { start, stop, openLoc, toast };
 })();
 // cv2.js is deferred: if a saved customer session was restored before it loaded, start now.
