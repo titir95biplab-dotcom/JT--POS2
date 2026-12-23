@@ -247,7 +247,7 @@
     return b;
   }
   function renderBest() {
-    const b = bestList();
+    const b = bestList().filter(i => !cv.veg || !isNV(i));   // the VEG switch covers this row too
     const own = (cv.app.bestsellers || []).length;
     $('#cv2 .bestW').style.display = b.length >= (own ? 1 : 3) && !cv.q && cv.cat === 'All' ? '' : 'none';
     $('#cv2 .best-row').innerHTML = b.map(i => `<div class="best"><div class="bimg" data-item="${i.id}">${ph(i, 360)}<span class="rib">★ Bestseller</span>${ctl(i)}</div><div class="b"><b>${vg(i)}${esc(i.name)}</b><span class="pr">₹${i.price}</span></div></div>`).join('');

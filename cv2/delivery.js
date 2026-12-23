@@ -316,7 +316,7 @@
     snooze(t.id, 90000); R.sig = ''; checkReminders();
     const o = D.orders.find(x => x.id === t.o.id) || t.o;
     if (t.kind === 'req' || t.kind === 'confirm') return askEta(o);
-    if (t.kind === 'msg') { openWA(o.phone, msg(o, t.stage, o.etaMin)); return markMsg(o, t.stage); }
+    if (t.stage) { /* kind is 'msg:<stage>' */ openWA(o.phone, msg(o, t.stage, o.etaMin)); return markMsg(o, t.stage); }
     if (t.kind === 'group') return sendGroup(o);
     if (t.kind === 'ready') return go(o.id, 'out');
     if (t.kind === 'bill' && typeof sendBillFromHistory === 'function') return sendBillFromHistory(o.phone, o.id, 'whatsapp');
