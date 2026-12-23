@@ -330,13 +330,14 @@
     const cap = window.custRedeemCap ? custRedeemCap() : 0;
     const redeem = (type !== 'delivery' && cap > 0 && !editing) ? `<div class="box"><b>🎁 Use bonus points</b><div class="note">You can use up to ${cap} points (₹${cap}) — final amount is confirmed at the counter.</div>
       <input class="in-input" type="number" min="0" max="${cap}" value="${STATE.custRedeem || ''}" placeholder="0" oninput="STATE.custRedeem=Math.max(0,Math.min(${cap},parseInt(this.value)||0))"></div>` : '';
+    const fx = typeof fixedPriceNames === 'function' ? fixedPriceNames(cart) : '', fixed = fx ? `<p class="note" style="margin:-4px 0 12px">🔒 ${esc(fx)}: fixed price, no coupon or bonus points on this item.</p>` : '';
     const total = s + info.charge;
     $('#cv2 [data-s=cart] .in').innerHTML = `<h3>${editing ? 'Edit your order' : 'Your order'} <button class="x" data-close>✕</button></h3>
       ${editing ? '<div class="edit">✏️ You are editing an order that the outlet has not accepted yet.</div>' : ''}
       <div class="seg"><button class="${type === 'delivery' ? 'on' : ''}" data-act="type" data-v="delivery">🛵 Home delivery</button><button class="${type !== 'delivery' ? 'on' : ''}" data-act="type" data-v="dine-in">🍽️ Dine-in / Takeaway</button></div>
       ${locBox}
       <div class="box">${cart.map(i => `<div class="ci"><span class="nm">${vg(i)}${esc(i.name)}<div class="note">₹${i.price} × ${i.qty} = ₹${i.price * i.qty}</div></span>${ctl(i)}</div>`).join('')}</div>
-      ${freeBox}${redeem}
+      ${fixed}${freeBox}${redeem}
       <div class="box bill"><div><span>Item total</span><span>₹${s}</span></div>${type === 'delivery' ? `<div><span>Delivery fee</span><span>${info.free ? `<s>₹${Number(S().deliveryCharge) || 0}</s> <b style="color:#1f9d55">FREE</b>` : (info.charge ? '₹' + info.charge : '<b style="color:#1f9d55">FREE</b>')}</span></div>` : ''}<div class="tot"><span>To pay</span><span>₹${total}</span></div></div>
       ${type === 'delivery' ? '<p class="note" style="margin:-4px 0 12px">After you place the order, WhatsApp opens with your order & location. The outlet will send the payment QR there.</p>' : ''}
       ${editing ? `<button class="cta" data-act="update">Update order</button><button class="cta ghost" data-act="cancelEdit">Cancel editing</button>` : `<button class="cta" data-act="place">Place order · ₹${total}</button>`}`;

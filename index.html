@@ -1552,6 +1552,10 @@ async function trackUserActivity(phone) {
             <input type="text" id="newItemName" class="input" placeholder="Item Name">
             <input type="number" id="newItemPrice" class="input" placeholder="Price">
             <select id="newItemCat" class="input"><option value="">Select Category</option></select>
+            <label style="display:flex; gap:10px; align-items:flex-start; margin-top:10px; font-size:0.85rem; cursor:pointer;">
+                <input type="checkbox" id="newItemFixed" style="width:20px; height:20px; flex:0 0 20px; margin:0;">
+                <span><b>Fixed price</b><br><span class="text-muted">No coupon, no discount and no bonus points on this item</span></span>
+            </label>
             <div class="flex gap-2" style="margin-top: 10px;">
                 <button class="btn btn-secondary w-full" onclick="document.getElementById('addItemModal').classList.add('hidden')">Cancel</button>
                 <button class="btn btn-primary w-full" onclick="saveMenuItem()">Save</button>
@@ -1608,6 +1612,34 @@ let TEMP_EDIT_DISCOUNT = null; // Store discount info during editing
 let TEMP_EDIT_ORDERTYPE = 'dine-in'; // order type of the order open in the edit modal
 let SALES_CHART_INSTANCE = null;
 let isSubmitting = false; // Guard against duplicate order submissions
+
+// ==========================================
+// ITEMS SOLD AT A FIXED PRICE — nothing is ever taken off them:
+// no coupon, no bonus points spent on them, and no 5% points earned from them.
+// Marked in Menu → Edit item ("Fixed price"). The oil sprayer is fixed by name,
+// so it holds even on its original menu entry, which has no mark saved yet.
+// EVERY place that works out a coupon or points goes through these functions.
+// ==========================================
+const FIXED_PRICE_NAMES = [/^\s*oil\s*sprayer/i];
+function isFixedPrice(item) {
+    if (!item) return false;
+    if (typeof item.noDiscount === 'boolean') return item.noDiscount;
+    const m = (STATE.menu || []).find(x => x.id === item.id);
+    if (m && typeof m.noDiscount === 'boolean') return m.noDiscount;
+    return FIXED_PRICE_NAMES.some(n => n.test(item.name || ''));
+}
+const itemsTotal = items => (items || []).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
+const fixedPriceTotal = items => itemsTotal((items || []).filter(isFixedPrice));
+// the part of an order that a coupon or bonus points may reduce
+const discountableTotal = items => itemsTotal((items || []).filter(i => !isFixedPrice(i)));
+function couponAmountFor(coupon, items) {
+    if (!coupon) return 0;
+    const base = discountableTotal(items), v = Number(coupon.value) || 0;
+    return Math.max(0, Math.min(base, coupon.type === 'percentage' ? Math.round((base * v) / 100) : v));
+}
+// 5% of what was paid, leaving out the fixed-price items
+const bonusFor = (paid, items) => Math.floor(Math.max(0, (Number(paid) || 0) - fixedPriceTotal(items)) * 0.05);
+const fixedPriceNames = items => [...new Set((items || []).filter(isFixedPrice).map(i => (i.name || '').trim()))].join(', ');
 
 // ==========================================
 // LOYALTY POINTS — 7-DAY EXPIRY (LOT LEDGER)
@@ -1759,8 +1791,7 @@ function updateCustOrderTypeButtons() {
 // live balance — so a phone left open on a stale screen can never overspend.
 // Delivery orders never redeem, matching the rule the counter already enforces.
 function custRedeemCap() {
-    const sub = (STATE.custCart || []).reduce((s, i) => s + (i.price * i.qty), 0);
-    return Math.max(0, Math.min(STATE.custAvailPoints || 0, sub));
+    return Math.max(0, Math.min(STATE.custAvailPoints || 0, discountableTotal(STATE.custCart)));
 }
 function onCustRedeemChange() {
     const el = document.getElementById('custRedeemInput');
@@ -3948,6 +3979,12 @@ async function applyPosCoupon() {
         showToast('Cart is empty', 'error');
         return;
     }
+    const couponBase = discountableTotal(STATE.cart);   // fixed-price items never count
+    if (couponBase === 0) {
+        document.getElementById('posCouponStatus').innerHTML = `<span style="color:var(--danger);">❌ No coupon on ${fixedPriceNames(STATE.cart)} (fixed price)</span>`;
+        document.getElementById('posCouponStatus').classList.remove('hidden');
+        return;
+    }
     
     try {
         const { doc, getDoc } = window.firebaseModules;
@@ -3975,24 +4012,14 @@ async function applyPosCoupon() {
             return;
         }
         
-        if (cartTotal < coupon.minOrderAmount) {
-            document.getElementById('posCouponStatus').innerHTML = `<span style="color:var(--danger);">❌ Minimum order ₹${coupon.minOrderAmount} required</span>`;
+        if (couponBase < coupon.minOrderAmount) {
+            document.getElementById('posCouponStatus').innerHTML = `<span style="color:var(--danger);">❌ Minimum order ₹${coupon.minOrderAmount} required${couponBase < cartTotal ? ' (without ' + fixedPriceNames(STATE.cart) + ')' : ''}</span>`;
             document.getElementById('posCouponStatus').classList.remove('hidden');
             return;
         }
         
         // Calculate discount
-        let discountAmount = 0;
-        if (coupon.type === 'percentage') {
-            discountAmount = Math.round((cartTotal * coupon.value) / 100);
-        } else {
-            discountAmount = coupon.value;
-        }
-        
-        // Don't allow discount to exceed cart total
-        if (discountAmount > cartTotal) {
-            discountAmount = cartTotal;
-        }
+        const discountAmount = couponAmountFor(coupon, STATE.cart);
         
         // Apply discount
         appliedDiscount = {
@@ -4834,7 +4861,7 @@ itemSelect.innerHTML = `<option value="">+ Add Menu Item</option>` +
             if (isCompleted) {
                 // Delivery orders earn no bonus; dine-in earns 5% of the new total
                 const isDeliveryOrder = oldOrderData.orderType === 'delivery';
-                newBonus = isDeliveryOrder ? 0 : Math.floor(newTotal * 0.05);
+                newBonus = isDeliveryOrder ? 0 : bonusFor(newTotal, newItems);
 
                 // Get the OLD bonus (use recorded 'bonusEarned' or calculate it if missing)
                 const oldBonus = oldOrderData.bonusEarned !== undefined 
@@ -5027,14 +5054,15 @@ function recalcEditTotal() {
     
     // Apply discount if available
     let finalTotal = subtotal;
-    if(TEMP_EDIT_DISCOUNT && TEMP_EDIT_DISCOUNT.amount > 0) {
+    if(TEMP_EDIT_DISCOUNT && (TEMP_EDIT_DISCOUNT.amount > 0 || TEMP_EDIT_DISCOUNT.type === 'percentage')) {
         // Recalculate discount based on new subtotal
+        const base = discountableTotal(TEMP_EDIT_ITEMS);   // fixed-price items never count
         if(TEMP_EDIT_DISCOUNT.type === 'percentage') {
-            TEMP_EDIT_DISCOUNT.amount = Math.round((subtotal * TEMP_EDIT_DISCOUNT.value) / 100);
+            TEMP_EDIT_DISCOUNT.amount = Math.round((base * TEMP_EDIT_DISCOUNT.value) / 100);
         }
-        // For fixed amount, keep the same discount (but don't exceed subtotal)
-        if(TEMP_EDIT_DISCOUNT.amount > subtotal) {
-            TEMP_EDIT_DISCOUNT.amount = subtotal;
+        // For fixed amount, keep the same discount (but don't exceed what it applies to)
+        if(TEMP_EDIT_DISCOUNT.amount > base) {
+            TEMP_EDIT_DISCOUNT.amount = base;
         }
         finalTotal = subtotal - TEMP_EDIT_DISCOUNT.amount;
     }
@@ -5057,6 +5085,12 @@ async function applyEditCoupon() {
     const subtotal = TEMP_EDIT_ITEMS.reduce((sum, item) => sum + (item.price * item.qty), 0);
     if (subtotal === 0) {
         showToast('Add items first', 'error');
+        return;
+    }
+    const couponBase = discountableTotal(TEMP_EDIT_ITEMS);   // fixed-price items never count
+    if (couponBase === 0) {
+        document.getElementById('editCouponStatus').innerHTML = `<span style="color:var(--danger);">❌ No coupon on ${fixedPriceNames(TEMP_EDIT_ITEMS)} (fixed price)</span>`;
+        document.getElementById('editCouponStatus').classList.remove('hidden');
         return;
     }
     
@@ -5086,24 +5120,14 @@ async function applyEditCoupon() {
             return;
         }
         
-        if (subtotal < coupon.minOrderAmount) {
+        if (couponBase < coupon.minOrderAmount) {
             document.getElementById('editCouponStatus').innerHTML = `<span style="color:var(--danger);">❌ Minimum order ₹${coupon.minOrderAmount} required</span>`;
             document.getElementById('editCouponStatus').classList.remove('hidden');
             return;
         }
         
         // Calculate discount
-        let discountAmount = 0;
-        if (coupon.type === 'percentage') {
-            discountAmount = Math.round((subtotal * coupon.value) / 100);
-        } else {
-            discountAmount = coupon.value;
-        }
-        
-        // Don't allow discount to exceed subtotal
-        if (discountAmount > subtotal) {
-            discountAmount = subtotal;
-        }
+        const discountAmount = couponAmountFor(coupon, TEMP_EDIT_ITEMS);
         
         // Apply discount
         TEMP_EDIT_DISCOUNT = {
@@ -5154,11 +5178,13 @@ function removeEditCoupon() {
                 document.getElementById('newItemName').value = item.name;
                 document.getElementById('newItemPrice').value = item.price;
                 document.getElementById('newItemCat').value = item.category;
+                document.getElementById('newItemFixed').checked = isFixedPrice(item);
                 document.getElementById('addItemModal').dataset.id = id;
             } else {
                 document.getElementById('newItemName').value = '';
                 document.getElementById('newItemPrice').value = '';
                 document.getElementById('newItemCat').value = '';
+                document.getElementById('newItemFixed').checked = false;
                 delete document.getElementById('addItemModal').dataset.id;
             }
         }
@@ -5167,11 +5193,12 @@ function removeEditCoupon() {
             const name = document.getElementById('newItemName').value;
             const price = Number(document.getElementById('newItemPrice').value);
             const category = document.getElementById('newItemCat').value;
+            const noDiscount = document.getElementById('newItemFixed').checked;
             const id = document.getElementById('addItemModal').dataset.id;
             const { collection, addDoc, doc, updateDoc } = window.firebaseModules;
             try {
-                if(id) { await updateDoc(doc(window.db, 'menu', id), { name, price, category }); } 
-                else { await addDoc(collection(window.db, 'menu'), { name, price, category }); }
+                if(id) { await updateDoc(doc(window.db, 'menu', id), { name, price, category, noDiscount }); } 
+                else { await addDoc(collection(window.db, 'menu'), { name, price, category, noDiscount }); }
                 document.getElementById('addItemModal').classList.add('hidden');
                 showToast('Saved');
             } catch(e) { showToast(e.message, 'error'); }
@@ -5445,21 +5472,13 @@ function filterMenu(text) {
             let strikeLine = '';
             if(appliedDiscount && container.id === 'cartItemsList') {
                 // Recalculate discount amount based on current cart total
-                let discountAmount = 0;
-                if(appliedDiscount.type === 'percentage') {
-                    discountAmount = Math.round((total * appliedDiscount.value) / 100);
-                } else {
-                    discountAmount = appliedDiscount.value;
-                }
-                // Don't allow discount to exceed cart total
-                if(discountAmount > total) {
-                    discountAmount = total;
-                }
+                const discountAmount = couponAmountFor(appliedDiscount, cartArray);
                 // Update the appliedDiscount amount
                 appliedDiscount.amount = discountAmount;
                 
                 finalTotal = total - discountAmount;
-                strikeLine = `<div style="text-decoration:line-through; font-size:0.9rem; color:var(--text-muted);">₹${total}</div>`;
+                if (discountAmount > 0) strikeLine = `<div style="text-decoration:line-through; font-size:0.9rem; color:var(--text-muted);">₹${total}</div>`;
+                if (fixedPriceTotal(cartArray) > 0) strikeLine += `<div style="font-size:0.7rem; color:var(--warning);">No discount on ${fixedPriceNames(cartArray)}</div>`;
             }
 
             // Delivery charge, on the cart the customer/staff is looking at right now
@@ -5620,7 +5639,7 @@ function filterMenu(text) {
                     const custEditDelivery = deliveryChargeFor(total, orderType);
                     const custEditRedeem = (orderType === 'delivery')
                         ? 0
-                        : Math.max(0, Math.min(STATE.custRedeem || 0, STATE.custAvailPoints || 0, total));
+                        : Math.max(0, Math.min(STATE.custRedeem || 0, STATE.custAvailPoints || 0, discountableTotal(itemsSnapshot)));
                     t.update(orderRef, {
                         items: itemsSnapshot,
                         subtotal: total,
@@ -5690,13 +5709,14 @@ function filterMenu(text) {
             let finalTotal = total;
             let discountInfo = null;
             
-            if(appliedDiscount) {
-                finalTotal = total - appliedDiscount.amount;
+            const couponOff = couponAmountFor(appliedDiscount, itemsSnapshot);
+            if(couponOff > 0) {
+                finalTotal = total - couponOff;
                 discountInfo = {
                     code: appliedDiscount.code,
                     type: appliedDiscount.type,
                     value: appliedDiscount.value,
-                    amount: appliedDiscount.amount
+                    amount: couponOff
                 };
             }
 
@@ -5734,7 +5754,7 @@ function filterMenu(text) {
                 // Bonus the customer asked to spend. A REQUEST only — the counter
                 // re-checks the live balance and can override it before billing.
                 // Delivery orders never redeem.
-                requestedRedeem: (orderType === 'delivery') ? 0 : Math.max(0, parseInt(requestedRedeem) || 0),
+                requestedRedeem: (orderType === 'delivery') ? 0 : Math.max(0, Math.min(parseInt(requestedRedeem) || 0, discountableTotal(itemsSnapshot))),
                 staffName: staffName    // operational staff who took the order
                 };
                 // App delivery orders carry the map pin the customer chose (cv2), so the outlet can forward it.
@@ -6592,14 +6612,8 @@ async function deletePendingOrder(orderId) {
             let finalTotal = total;
             let discountInfo = null;
             
-            if(appliedDiscount) {
-                let discountAmount = 0;
-                if(appliedDiscount.type === 'percentage') {
-                    discountAmount = Math.round((total * appliedDiscount.value) / 100);
-                } else {
-                    discountAmount = appliedDiscount.value;
-                }
-                if(discountAmount > total) discountAmount = total;
+            const discountAmount = couponAmountFor(appliedDiscount, itemsSnapshot);
+            if(discountAmount > 0) {
                 finalTotal = total - discountAmount;
                 discountInfo = {
                     code: appliedDiscount.code,
@@ -6808,6 +6822,8 @@ async function deletePendingOrder(orderId) {
                 PAYMENT_DATA.orderType = orderData.orderType || 'dine-in';
                 isDelivery = PAYMENT_DATA.orderType === 'delivery';
                 requestedRedeem = Math.max(0, parseInt(orderData.requestedRedeem) || 0);
+                PAYMENT_DATA.pointsCap = discountableTotal(orderData.items);   // points cannot pay for fixed-price items
+                PAYMENT_DATA.fixedNames = fixedPriceNames(orderData.items);
 
                 // The list card's total can be stale — the order may have been
                 // re-priced by an edit or a dine-in/delivery switch since it was
@@ -6864,7 +6880,8 @@ async function deletePendingOrder(orderId) {
                 maxButton.disabled = false;
                 maxButton.style.opacity = '1';
                 maxButton.style.cursor = 'pointer';
-                bonusInfoText.innerHTML = '1 Point = ₹1 | New bonus valid for ' + POINT_VALIDITY_DAYS + ' days.';
+                const fixedNote = PAYMENT_DATA.fixedNames ? `<br>🔒 No points on ${PAYMENT_DATA.fixedNames} (fixed price): none used, none earned.` : '';
+                bonusInfoText.innerHTML = '1 Point = ₹1 | New bonus valid for ' + POINT_VALIDITY_DAYS + ' days.' + fixedNote;
                 bonusInfoText.style.color = '';
 
                 // The customer asked for a redemption from their own phone.
@@ -6872,11 +6889,11 @@ async function deletePendingOrder(orderId) {
                 // live balance — staff can still change it before confirming,
                 // and the payment transaction re-validates regardless.
                 if (requestedRedeem > 0) {
-                    const capped = Math.min(requestedRedeem, PAYMENT_DATA.maxPoints, PAYMENT_DATA.total);
+                    const capped = Math.min(requestedRedeem, PAYMENT_DATA.maxPoints, PAYMENT_DATA.total, PAYMENT_DATA.pointsCap);
                     redeemInput.value = capped > 0 ? capped : '';
                     bonusInfoText.innerHTML = `📱 Customer requested <b>${requestedRedeem} pts</b>`
                         + (capped < requestedRedeem ? ` — only <b>${capped}</b> usable right now` : '')
-                        + '. Staff can change this.';
+                        + '. Staff can change this.' + fixedNote;
                     bonusInfoText.style.color = 'var(--primary)';
                 }
             }
@@ -6890,6 +6907,7 @@ async function deletePendingOrder(orderId) {
 
             if (redeem > max) redeem = max;
             if (redeem > bill) redeem = bill;
+            if (PAYMENT_DATA.pointsCap !== undefined && redeem > PAYMENT_DATA.pointsCap) redeem = PAYMENT_DATA.pointsCap;
 
             document.getElementById('redeemInput').value = redeem > 0 ? redeem : '';
             document.getElementById('payNetTotal').innerText = '₹' + (bill - redeem);
@@ -6898,7 +6916,7 @@ async function deletePendingOrder(orderId) {
         }
 
         function useMaxPoints() {
-            let maxUsable = Math.min(PAYMENT_DATA.maxPoints, PAYMENT_DATA.total);
+            let maxUsable = Math.min(PAYMENT_DATA.maxPoints, PAYMENT_DATA.total, PAYMENT_DATA.pointsCap === undefined ? Infinity : PAYMENT_DATA.pointsCap);
             document.getElementById('redeemInput').value = maxUsable;
             updatePaymentCalc();
         }
@@ -6972,9 +6990,10 @@ async function deletePendingOrder(orderId) {
                     const orderIsDelivery = (orderData.orderType === 'delivery');
                     const effRedeem = orderIsDelivery ? 0 : redeem;
                     if (effRedeem > reconciled.available) throw "Insufficient points!";
+                    if (effRedeem > discountableTotal(orderData.items)) throw 'Bonus points cannot be used on ' + fixedPriceNames(orderData.items) + ' (fixed price)';
 
                     // Delivery orders earn NO bonus; dine-in earns 5% valid for POINT_VALIDITY_DAYS
-                    const newBonus = orderIsDelivery ? 0 : Math.floor(netPayable * 0.05);
+                    const newBonus = orderIsDelivery ? 0 : bonusFor(netPayable, orderData.items);
 
                     // Consume redeemed points (earliest-expiring first), then add the new bonus lot
                     let updatedLots = consumePointLots(reconciled.lots, effRedeem);
