@@ -330,3 +330,6 @@ body.cv2on #pwaInstallBtn,body.cv2on #iosInstallBtn{display:none!important}
 #cv2 .bn:only-child{flex-basis:100%}   /* a single banner fills the row */
 #cv2 .brandHd .inst u{text-decoration:none}
 @media (max-width:400px){#cv2 .brandHd .inst u{display:none}#cv2 .btl{gap:5px}#cv2 .btl .bOut{padding:3px 7px;letter-spacing:.04em;font-size:10px}#cv2 .brandHd .inst{padding:3px 8px;font-size:10px}#cv2 .brandHd .bh1{gap:8px}}
+#cv2 .bn.img h3{font-size:clamp(17.5px,5.1vw,21px);line-height:1.15;max-width:52%;margin-top:8px;text-wrap:balance}
+#cv2 .bn.img p{max-width:50%;margin-top:5px;font-size:12px;line-height:1.35}
+#cv2 .bn.img::before{background:linear-gradient(90deg,rgba(20,6,28,.82) 0%,rgba(20,6,28,.55) 42%,rgba(20,6,28,0) 66%)}

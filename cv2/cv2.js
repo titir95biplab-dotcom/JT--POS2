@@ -203,7 +203,10 @@
   function renderBanners() {
     const s = S(), min = (typeof s.minOrderValue === 'number') ? s.minOrderValue : 200;
     let bs = (cv.app.banners || []).map((b, i) => ({ ...b, i })).filter(b => b.on !== false);
-    if (!bs.length && (cv.ai.banners || []).length) bs = cv.ai.banners.filter(b => !b.cat || cats().includes(b.cat)).filter((b, k, l) => l.findIndex(x => x.img === b.img) === k).map(b => Object.assign({}, b, { title: (b.title || '').replace('{min}', min) }));
+    // the owner's banners first, then the ready-made ones (Studio can hide any of them: aiBannersOff)
+    const off = cv.app.aiBannersOff || [];
+    bs = bs.concat((cv.ai.banners || []).filter(b => (!b.cat || cats().includes(b.cat)) && !off.includes(b.img)).filter((b, k, l) => l.findIndex(x => x.img === b.img) === k)
+      .map(b => Object.assign({}, b, { title: min > 0 ? (b.title || '').replace('{min}', min) : (b.title || '').replace(/ above ₹\{min\}/, '') })));
     if (!bs.length) bs = [{ title: min > 0 ? `Free home delivery above ₹${min}` : 'Home delivery available', sub: 'Fresh juices & snacks at your door', tag: 'DELIVERY', art: '🛵', grad: 'linear-gradient(135deg,#1f9d55,#7bd389)' },
       { title: 'Fresh juices, made to order', sub: 'No preservatives · cold & fresh', tag: 'FRESH', art: '🍉', grad: 'linear-gradient(135deg,#34194f,#c2357f)' }];
     $('#cv2 .banners').innerHTML = bs.map(b => b.img
