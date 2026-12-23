@@ -126,6 +126,7 @@
   const mine = o => live(o) && o.dStage === 'out' && (!o.riderPhone || o.riderPhone === R.me.phone);
   const doneAt = o => o.deliveredAt || (o.dStageAt && o.dStageAt.delivered) || 0;
   const doneMine = o => o.dStage === 'delivered' && o.riderPhone === R.me.phone;
+  const doneHere = o => doneMine(o) || (live(o) && o.dStage === 'delivered' && !o.riderPhone);   // also what the outlet marked delivered without a name
 
   // ── his own past deliveries, from both outlets (today's come from the live list) ──
   async function loadHist() {
@@ -138,7 +139,7 @@
     } finally { R.hBusy = false; R.hAt = Date.now(); render(); }
   }
   const dayOf = v => { const d = new Date(v), a = new Date(), k = x => x.toDateString(); if (k(d) === k(a)) return 'Today'; a.setDate(a.getDate() - 1); return k(d) === k(a) ? 'Yesterday' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); };
-  const row = o => { const loc = locOf(o); return `<div class="hr"><div><b>${esc(o.customerName || 'Customer')}</b><small>${Object.keys(R.src).length > 1 ? esc((R.src[o._o] || { o: {} }).o.name) + ' · ' : ''}${loc && loc.addr ? esc(loc.addr) + ' · ' : ''}${tm(doneAt(o))}</small></div><div class="amt">₹${o.total}<small class="${o.codCollected ? 'cod' : 'paid'}">${o.codCollected ? 'CASH TAKEN' : o.status === 'completed' ? 'PAID' : 'NOT PAID'}</small></div></div>`; };
+  const row = o => { const loc = locOf(o); return `<div class="hr"><div><b>${esc(o.customerName || 'Customer')}</b><small>${Object.keys(R.src).length > 1 ? esc((R.src[o._o] || { o: {} }).o.name) + ' · ' : ''}${loc && loc.addr ? esc(loc.addr) + ' · ' : ''}${tm(doneAt(o))}${o.riderPhone ? '' : ' · marked by the outlet'}</small></div><div class="amt">₹${o.total}<small class="${o.codCollected ? 'cod' : 'paid'}">${o.codCollected ? 'CASH TAKEN' : o.status === 'completed' ? 'PAID' : 'NOT PAID'}</small></div></div>`; };
   function history(today) {
     const m = new Map(); Object.values(R.hist).flat().filter(o => !R.only || o._o === R.only).forEach(o => m.set(o._k, o)); today.forEach(o => m.set(o._k, o));
     const L = [...m.values()].sort((a, b) => doneAt(b) - doneAt(a)), cash = l => l.filter(o => o.codCollected).reduce((s, o) => s + (Number(o.total) || 0), 0), G = new Map();
@@ -188,16 +189,16 @@
     document.title = 'Delivery · ' + BRAND() + (nm ? ' · ' + nm : '');
     R.orders = Object.values(R.src).flatMap(x => x.orders).sort((a, b) => msOf(b.timestamp) - msOf(a.timestamp));
     if (R.only && !R.src[R.only]) R.only = '';
-    const see = R.orders.filter(o => !R.only || o._o === R.only), pick = see.filter(toPick), my = see.filter(mine), today = see.filter(o => doneMine(o) && dayOf(doneAt(o) || msOf(o.timestamp)) === 'Today').sort((a, b) => doneAt(b) - doneAt(a));
+    const see = R.orders.filter(o => !R.only || o._o === R.only), pick = see.filter(toPick), my = see.filter(mine), today = see.filter(o => doneHere(o) && dayOf(doneAt(o) || msOf(o.timestamp)) === 'Today').sort((a, b) => doneAt(b) - doneAt(a));
     const n = { now: pick.length + my.length, done: today.length };
     root.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === R.tab); const i = b.querySelector('i'); if (i) { i.textContent = n[b.dataset.t]; i.style.display = n[b.dataset.t] ? '' : 'none'; } });
-    const inTab = o => R.tab === 'done' ? doneMine(o) : toPick(o) || mine(o), cnt = id => R.orders.filter(o => o._o === id && inTab(o)).length;
+    const inTab = o => R.tab === 'done' ? doneHere(o) : toPick(o) || mine(o), cnt = id => R.orders.filter(o => o._o === id && inTab(o)).length;
     $('#jtr .flt').innerHTML = many() ? `<button data-jtro="" class="${R.only ? '' : 'on'}">Both outlets</button>` + Object.values(R.src).map(x => `<button data-jtro="${x.o.id}" class="${R.only === x.o.id ? 'on' : ''}">${esc(x.o.name)}${R.tab === 'done' ? '' : ` (${cnt(x.o.id)})`}</button>`).join('') : '';
     const wait = Object.values(R.src).some(x => x.first && !x.err), ds = dayStart();
     $('#jtr .wl').innerHTML = R.gone.map((g, i) => `<div class="gone"><b>❌ ${esc(g.name)} · ₹${g.total}</b><span>${g.why === 'cancelled' ? 'The outlet cancelled this order.' : g.why === 'given' ? 'This order was given to ' + esc(g.to || 'someone else') + '.' : 'The outlet removed this order.'} Call the outlet before you go.</span><div><a href="tel:+91${esc(g.ph)}">☎ ${esc(g.shop)} outlet</a><button data-jtrgone="${i}">OK</button></div></div>`).join('')
       + Object.values(R.src).filter(x => x.err).map(x => `<div class="warn">⚠ ${esc(x.o.name)}: orders could not load. Check the internet, or call the outlet.</div>`).join('');
     const sec = (ic, t, l, body, none) => `<h4 class="sec ${l ? '' : 'z'}">${ic} ${t}<i>${l}</i></h4>${l ? body : `<div class="none">${none}</div>`}`;
-    $('#jtr .list').innerHTML = R.tab === 'done' ? (wait && !today.length ? '<div class="empty">Loading…</div>' : history(see.filter(doneMine)))
+    $('#jtr .list').innerHTML = R.tab === 'done' ? (wait && !today.length ? '<div class="empty">Loading…</div>' : history(see.filter(doneHere)))
       : sec('🛵', 'On the way', my.length, my.map(card).join(''), wait ? 'Loading…' : 'No order with you right now.')
       + sec('📦', 'To pick up', pick.length, pick.map(card).join(''), wait ? 'Loading…' : 'Nothing waiting. New orders appear here with a sound. 🔔')
       + sec('✔', 'Delivered today', today.length, `<div class="hl">${today.map(row).join('')}</div>`, 'Nothing delivered yet today.');
