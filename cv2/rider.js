@@ -4,7 +4,10 @@
    JTRider.check(phone) first and, if he is on the list, this panel opens instead of the customer app.
    Pick up  → dStage 'out'       (+ riderPhone, riderName, pickedAt, dStageBy.out = 'rider')
    Delivered → dStage 'delivered' (+ deliveredAt, dStageBy.delivered = 'rider')
-   The POS, Admin and the customer's Orders page all read dStage live, so the change shows everywhere. */
+   The POS, Admin and the customer's Orders page all read dStage live, so the change shows everywhere.
+   ONE PANEL FOR BOTH OUTLETS: Nimta and Birati keep separate databases but share the delivery boys. Whichever outlet's
+   link he opens, this panel also connects to the other outlet and shows both lists together, each order marked with the
+   outlet it has to be picked up from. Being on one outlet's list is enough; switching him Off at an outlet hides that outlet. */
 (function () {
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,15 +18,42 @@
   const tm = ms => ms ? new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
   const msOf = v => !v ? 0 : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds ? v.seconds * 1000 : 0;
   const kotOn = o => o.kotStatus === 'preparing' || o.kotStatus === 'completed';
-  const R = { me: null, orders: [], tab: 'pick', unsub: null, seen: new Set(), first: true, locs: {} };
+  const R = { me: null, orders: [], tab: 'pick', only: '', src: {}, seen: new Set(), locs: {} };
+
+  // ── the two outlets (public web config, the same values each outlet's own page uses) ──
+  const OUTLETS = [
+    { id: 'pos-majherhati', name: 'Nimta', phone: '8100403384', cfg: { apiKey: 'AIzaSyDaBliTCScl1DyMc1h96Pe6_79lKWyB-VQ', authDomain: 'pos-majherhati.firebaseapp.com', projectId: 'pos-majherhati', appId: '1:245807455645:web:3a27d443062a60ae8fe374' } },
+    { id: 'jt-s-pos', name: 'Birati', phone: '9007952259', cfg: { apiKey: 'AIzaSyCbHeWurSgxdE1cYFvTGsoyzpK7PQ_1Z0o', authDomain: 'jt-s-pos.firebaseapp.com', projectId: 'jt-s-pos', appId: '1:365172962139:web:eaad048f98d2af1ff8207e' } },
+  ];
+  const homeId = () => { try { return window.db.app.options.projectId; } catch (e) { return ''; } };
+  const home = () => OUTLETS.find(o => o.id === homeId()) || { id: 'home', name: OUTLET(), phone: S().phone || '' };
+  const other = () => { const h = homeId(); return OUTLETS.some(o => o.id === h) ? OUTLETS.find(o => o.id !== h) : null; };
+  async function dbOf(o) {
+    if (o.id === home().id) return window.db;
+    const V = 'https://www.gstatic.com/firebasejs/11.0.2/', [A, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-firestore.js')]);
+    return F.getFirestore(A.getApps().find(a => a.name === 'jt-' + o.id) || A.initializeApp(o.cfg, 'jt-' + o.id));
+  }
+  // the other outlet's delivery list, read once over plain HTTPS so a customer's login never loads a second database
+  async function otherList() {
+    const o = other(); if (!o) return [];
+    const ac = new AbortController(), k = setTimeout(() => ac.abort(), 2500);
+    try {
+      const q = await fetch(`https://firestore.googleapis.com/v1/projects/${o.id}/databases/(default)/documents/settings/riders?key=${o.cfg.apiKey}`, { signal: ac.signal, cache: 'no-store' });
+      if (q.status === 404) return [];   // no list there yet
+      if (!q.ok) return null;
+      const f = (await q.json()).fields || {}, v = x => x == null ? undefined : 'booleanValue' in x ? x.booleanValue : 'stringValue' in x ? x.stringValue : 'integerValue' in x ? +x.integerValue : undefined;
+      return (((f.list || {}).arrayValue || {}).values || []).map(x => { const m = (x.mapValue || {}).fields || {}; return { name: v(m.name), phone: v(m.phone), active: v(m.active) }; });
+    } catch (e) { return null; } finally { clearTimeout(k); }
+  }
+  async function homeList() {
+    try { const { doc, getDoc } = window.firebaseModules; const s = await getDoc(doc(window.db, 'settings', 'riders')); return (s.exists() && s.data().list) || []; } catch (e) { return null; }
+  }
 
   async function check(phone) {
-    try {
-      const { doc, getDoc } = window.firebaseModules;
-      const s = await getDoc(doc(window.db, 'settings', 'riders'));
-      const p = String(phone || '').replace(/\D/g, '').slice(-10);
-      return ((s.exists() && s.data().list) || []).find(r => r.phone === p && r.active !== false) || null;
-    } catch (e) { return null; }
+    const p = String(phone || '').replace(/\D/g, '').slice(-10); if (p.length !== 10) return null;
+    const [h, o] = await Promise.all([homeList(), otherList()]), at = l => (l || []).find(r => r.phone === p), a = at(h), b = at(o), on = r => !!r && r.active !== false;
+    if (!on(a) && !on(b)) return null;
+    return Object.assign({}, on(a) ? a : b, { atHome: !a || on(a), atOther: !b || on(b) });
   }
 
   function css() {
@@ -58,6 +88,11 @@
 #jtr .acts a,#jtr .acts button{display:block;text-align:center;text-decoration:none;border:1px solid #f0e2ea;background:#fff;color:#34194f;border-radius:12px;padding:10px 4px;font-weight:800;font-size:12.5px}
 #jtr .big{grid-column:1/-1;border:0!important;color:#fff!important;font-size:15px!important;padding:14px!important}
 #jtr .pick{background:#34194f!important}#jtr .deliv{background:#1f9d55!important}
+#jtr .from{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:12px;font-size:12.5px;font-weight:700;background:var(--ob);color:var(--oc)}
+#jtr .from b{font-size:14px;font-weight:800}#jtr .from a{margin-left:auto;color:inherit;text-decoration:none;font-weight:800;border:1px solid currentColor;border-radius:9px;padding:5px 9px;white-space:nowrap}
+#jtr .o1{--oc:#a01b66;--ob:#fdeaf4}#jtr .o2{--oc:#a34b00;--ob:#fff1e0}
+#jtr .flt{display:flex;gap:6px;margin:8px 16px 0}#jtr .flt button{border:1px solid #f0e2ea;background:#fff;color:#7a6a7c;border-radius:999px;padding:7px 13px;font-weight:800;font-size:12.5px}#jtr .flt button.on{background:#e055a2;border-color:#e055a2;color:#fff}
+#jtr .warn{margin:10px 16px 0;padding:9px 12px;border-radius:12px;background:#fff4e0;color:#8a4b00;font-size:12.5px;font-weight:700}
 #jtr .empty{text-align:center;color:#7a6a7c;padding:40px 10px}
 #jtr .m{position:fixed;inset:0;z-index:170;background:rgba(20,8,30,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 #jtr .m .in{background:#fff;border-radius:18px;padding:18px;max-width:360px;width:100%}
@@ -81,13 +116,13 @@
 
   function locOf(o) {
     if (o.deliveryLoc && typeof o.deliveryLoc.lat === 'number') return o.deliveryLoc;
-    return R.locs[o.phone] || null;
+    return R.locs[o._o + o.phone] || null;
   }
   async function loadLoc(o) {   // app orders without a pin on the order: use the customer's saved pin
-    if (locOf(o) || R.locs[o.phone] === null || o.orderSource !== 'customer') return;
-    R.locs[o.phone] = null;
-    try { const { doc, getDoc } = window.firebaseModules; const c = await getDoc(doc(window.db, 'customers', String(o.phone)));
-      const l = c.exists() && c.data().lastDeliveryLoc; if (l && typeof l.lat === 'number') { R.locs[o.phone] = l; render(); } } catch (e) { }
+    const k = o._o + o.phone; if (locOf(o) || R.locs[k] === null || o.orderSource !== 'customer') return;
+    R.locs[k] = null;
+    try { const { doc, getDoc } = window.firebaseModules; const c = await getDoc(doc(R.src[o._o].db, 'customers', String(o.phone)));
+      const l = c.exists() && c.data().lastDeliveryLoc; if (l && typeof l.lat === 'number') { R.locs[k] = l; render(); } } catch (e) { }
   }
 
   function card(o) {
@@ -102,24 +137,33 @@
     const map = loc ? `https://maps.google.com/?q=${loc.lat},${loc.lng}` : '';
     const addr = loc ? `${loc.house ? esc(loc.house) + '<br>' : ''}${esc(loc.addr || 'Pinned location')}` : (o.orderSource === 'customer' ? 'Loading the customer pin…' : 'Manual order — ask the outlet for the address');
     const acts = [`<a href="tel:+91${ph}">☎ Call</a>`, `<a href="https://wa.me/91${ph}" target="_blank" rel="noopener">💬 WhatsApp</a>`, map ? `<a href="${map}" target="_blank" rel="noopener">🧭 Map</a>` : '<button disabled style="opacity:.4">🧭 Map</button>'];
-    if (toPick(o)) acts.push(`<button class="big pick" data-jtrpick="${o.id}">🛵 Pick up this order</button>`);
-    if (mine(o)) acts.push(`<button class="big deliv" data-jtrdone="${o.id}">✔ Mark delivered${paid ? '' : ' · collect ₹' + o.total}</button>`);
-    return `<div class="card"><div class="top"><div><b>${esc(o.customerName || 'Customer')}</b><small>+91 ${esc(ph)} · ordered ${tm(msOf(o.timestamp))}${due}</small>${tag}</div>
+    if (toPick(o)) acts.push(`<button class="big pick" data-jtrpick="${o._k}">🛵 Pick up this order</button>`);
+    if (mine(o)) acts.push(`<button class="big deliv" data-jtrdone="${o._k}">✔ Mark delivered${paid ? '' : ' · collect ₹' + o.total}</button>`);
+    const q = R.src[o._o].o, from = many() ? `<div class="from ${q.id === 'jt-s-pos' ? 'o2' : 'o1'}"><span>🏪 Pick up from</span><b>${esc(q.name)}</b>${q.phone ? `<a href="tel:+91${esc(q.phone)}">☎ Outlet</a>` : ''}</div>` : '';
+    return `<div class="card">${from}<div class="top"><div><b>${esc(o.customerName || 'Customer')}</b><small>+91 ${esc(ph)} · ordered ${tm(msOf(o.timestamp))}${due}</small>${tag}</div>
       <div class="amt">₹${o.total}<small class="${paid ? 'paid' : 'cod'}">${paid ? 'PAID' : 'COLLECT CASH'}</small></div></div>
       <div class="addr"><b>📍 Deliver to</b>${addr}</div>
       <div class="items">${(o.items || []).map(i => `${i.qty} × ${esc(i.name)}`).join('<br>')}</div>
       <div class="acts">${acts.join('')}</div></div>`;
   }
 
+  const many = () => Object.keys(R.src).length > 1;
+  const names = () => Object.values(R.src).map(x => x.o.name).filter(Boolean).join(' + ');
   function render() {
     const root = $('#jtr'); if (!root) return;
-    const hb = $('#jtr .jtrB'); if (hb) hb.textContent = BRAND() + (OUTLET() ? ' · ' + OUTLET() : '');   // the outlet name arrives with the store settings, after the first paint
-    const pick = R.orders.filter(toPick), my = R.orders.filter(mine), done = R.orders.filter(doneMine);
+    const nm = names() || OUTLET(), hb = $('#jtr .jtrB'); if (hb) hb.textContent = BRAND() + (nm ? ' · ' + nm : '');   // outlet names arrive after the first paint
+    document.title = 'Delivery · ' + BRAND() + (nm ? ' · ' + nm : '');
+    R.orders = Object.values(R.src).flatMap(x => x.orders).sort((a, b) => msOf(b.timestamp) - msOf(a.timestamp));
+    if (R.only && !R.src[R.only]) R.only = '';
+    const see = R.orders.filter(o => !R.only || o._o === R.only), pick = see.filter(toPick), my = see.filter(mine), done = see.filter(doneMine);
     const n = { pick: pick.length, mine: my.length, done: done.length };
     root.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === R.tab); const i = b.querySelector('i'); if (i) { i.textContent = n[b.dataset.t]; i.style.display = n[b.dataset.t] ? '' : 'none'; } });
-    const show = R.tab === 'pick' ? pick : R.tab === 'mine' ? my : done;
+    const inTab = R.tab === 'pick' ? toPick : R.tab === 'mine' ? mine : doneMine, cnt = id => R.orders.filter(o => o._o === id && inTab(o)).length;
+    $('#jtr .flt').innerHTML = many() ? `<button data-jtro="" class="${R.only ? '' : 'on'}">Both outlets</button>` + Object.values(R.src).map(x => `<button data-jtro="${x.o.id}" class="${R.only === x.o.id ? 'on' : ''}">${esc(x.o.name)} (${cnt(x.o.id)})</button>`).join('') : '';
+    $('#jtr .wl').innerHTML = Object.values(R.src).filter(x => x.err).map(x => `<div class="warn">⚠ ${esc(x.o.name)}: orders could not load. Check the internet, or call the outlet.</div>`).join('');
+    const show = R.tab === 'pick' ? pick : R.tab === 'mine' ? my : done, wait = Object.values(R.src).some(x => x.first && !x.err);
     $('#jtr .list').innerHTML = show.length ? show.map(card).join('')
-      : `<div class="empty">${R.tab === 'pick' ? 'No orders waiting for pick-up right now.<br>New ones appear here with a sound. 🔔' : R.tab === 'mine' ? 'You have no orders on the way.' : 'Nothing delivered yet today.'}</div>`;
+      : `<div class="empty">${wait ? 'Loading orders…' : R.tab === 'pick' ? 'No orders waiting for pick-up right now.<br>New ones appear here with a sound. 🔔' : R.tab === 'mine' ? 'You have no orders on the way.' : 'Nothing delivered yet today.'}</div>`;
   }
 
   function ask(title, text, okLabel, okColor) {
@@ -133,12 +177,12 @@
   }
 
   async function pickUp(id) {
-    const o = R.orders.find(x => x.id === id); if (!o) return;
-    if (!await ask('🛵 Pick up?', `${esc(o.customerName || '')} · ₹${o.total}${o.status === 'completed' ? ' (paid)' : ' — collect cash'}<br>Everyone will see that you are on the way.`, 'Yes, picked up', '#34194f')) return;
+    const o = R.orders.find(x => x._k === id); if (!o) return; const db = R.src[o._o].db;
+    if (!await ask('🛵 Pick up?', `${many() ? `From <b>${esc(R.src[o._o].o.name)}</b> outlet<br>` : ''}${esc(o.customerName || '')} · ₹${o.total}${o.status === 'completed' ? ' (paid)' : ' — collect cash'}<br>Everyone will see that you are on the way.`, 'Yes, picked up', '#34194f')) return;
     const { doc, runTransaction } = window.firebaseModules;
     try {
-      await runTransaction(window.db, async t => {
-        const ref = doc(window.db, 'orders', id), s = await t.get(ref);
+      await runTransaction(db, async t => {
+        const ref = doc(db, 'orders', o.id), s = await t.get(ref);
         if (!s.exists()) throw new Error('Order not found');
         const d = s.data();
         if (d.riderPhone && d.riderPhone !== R.me.phone) throw new Error('Already picked up by ' + (d.riderName || 'someone else'));
@@ -151,29 +195,33 @@
     } catch (e) { toast(/permission/i.test(e.message) ? 'Not allowed — please tell the outlet (permission)' : e.message); }
   }
   async function delivered(id) {
-    const o = R.orders.find(x => x.id === id); if (!o) return;
+    const o = R.orders.find(x => x._k === id); if (!o) return; const db = R.src[o._o].db;
     if (!await ask('✔ Delivered?', `${esc(o.customerName || '')}${o.status === 'completed' ? ' · already paid' : ` · did you collect <b>₹${o.total}</b>?`}`, o.status === 'completed' ? 'Yes, delivered' : 'Delivered + cash collected', '#1f9d55')) return;
     const { doc, updateDoc } = window.firebaseModules;
     try {
       const now = Date.now();
-      await updateDoc(doc(window.db, 'orders', id), { dStage: 'delivered', dStageAt: Object.assign({}, o.dStageAt || {}, { delivered: now }), dStageBy: Object.assign({}, o.dStageBy || {}, { delivered: 'rider' }),
+      await updateDoc(doc(db, 'orders', o.id), { dStage: 'delivered', dStageAt: Object.assign({}, o.dStageAt || {}, { delivered: now }), dStageBy: Object.assign({}, o.dStageBy || {}, { delivered: 'rider' }),
         deliveredAt: now, codCollected: o.status !== 'completed' });
       toast('Marked delivered ✔'); render();
     } catch (e) { toast(/permission/i.test(e.message) ? 'Not allowed — please tell the outlet (permission)' : e.message); }
   }
 
-  function listen() {
-    const { collection, query, where, onSnapshot, Timestamp } = window.firebaseModules;
-    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-    R.unsub = onSnapshot(query(collection(window.db, 'orders'), where('timestamp', '>=', Timestamp.fromDate(t0))), snap => {
-      R.orders = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(o => o.orderType === 'delivery')
-        .sort((a, b) => msOf(b.timestamp) - msOf(a.timestamp));
-      const fresh = R.orders.filter(toPick).filter(o => !R.seen.has(o.id));
-      R.orders.forEach(o => R.seen.add(o.id));
-      if (fresh.length && !R.first) { chime(); toast('🔔 New order to pick up'); }
-      R.first = false; render();
-    }, e => { const l = $('#jtr .list'); if (l) l.innerHTML = `<div class="empty">Could not load orders: ${esc(e.message)}</div>`; });
+  // one live list per outlet; if one cannot load, the other keeps working
+  async function listen(o) {
+    const x = R.src[o.id] = { o, orders: [], first: true, err: '', unsub: null, db: null }, gone = () => R.src[o.id] !== x;
+    try {
+      const { collection, query, where, onSnapshot, Timestamp } = window.firebaseModules, db = x.db = await dbOf(o); if (gone()) return;
+      const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      x.unsub = onSnapshot(query(collection(db, 'orders'), where('timestamp', '>=', Timestamp.fromDate(t0))), snap => {
+        x.err = ''; x.orders = snap.docs.map(d => ({ ...d.data(), id: d.id, _o: o.id, _k: o.id + '~' + d.id })).filter(q => q.orderType === 'delivery');
+        const fresh = x.orders.filter(toPick).filter(q => !R.seen.has(q._k));
+        x.orders.forEach(q => R.seen.add(q._k));
+        if (fresh.length && !x.first) { chime(); toast('🔔 New order to pick up' + (many() ? ' — ' + o.name : '')); }
+        x.first = false; render();
+      }, e => { x.err = e.message || 'error'; x.unsub = null; render(); again(o, x); });
+    } catch (e) { x.err = e.message || 'error'; render(); again(o, x); }
   }
+  function again(o, x) { setTimeout(() => { if (R.src[o.id] === x && x.err) { if (x.unsub) x.unsub(); listen(o); } }, 20000); }   // keep trying quietly
 
   function start(me) {
     R.me = me; css();
@@ -184,11 +232,13 @@
       root.innerHTML = `<div class="wrap"><div class="hd"><div class="h1"><div class="lg"><img src="logo-192.png" alt=""></div>
         <div><b class="jtrB">${esc(BRAND())}${OUTLET() ? ' · ' + esc(OUTLET()) : ''}</b><small>Delivery panel · ${esc(me.name)}</small></div><button class="lo" data-jtrlo>Logout</button></div></div>
         <div class="tabs"><button data-t="pick" class="on">To pick up<i></i></button><button data-t="mine">On the way<i></i></button><button data-t="done">Delivered<i></i></button></div>
+        <div class="flt"></div><div class="wl"></div>
         <div class="list"><div class="empty">Loading orders…</div></div></div><div class="toast"></div>`;
       document.body.appendChild(root);
       root.addEventListener('click', e => {
-        const t = e.target.closest('[data-t],[data-jtrpick],[data-jtrdone],[data-jtrlo]'); if (!t) return;
+        const t = e.target.closest('[data-t],[data-jtro],[data-jtrpick],[data-jtrdone],[data-jtrlo]'); if (!t) return;
         if (t.dataset.t) { R.tab = t.dataset.t; render(); return; }
+        if (t.dataset.jtro != null) { R.only = t.dataset.jtro; render(); return; }
         if (t.dataset.jtrpick) return pickUp(t.dataset.jtrpick);
         if (t.dataset.jtrdone) return delivered(t.dataset.jtrdone);
         if (t.dataset.jtrlo != null) { stop(); if (window.logout) window.logout(); }
@@ -196,11 +246,13 @@
       document.addEventListener('pointerdown', () => { try { R.ac = R.ac || new (window.AudioContext || window.webkitAudioContext)(); if (R.ac.state === 'suspended') R.ac.resume(); } catch (e) { } }, { passive: true });
     }
     root.style.display = ''; document.body.classList.add('cv2on');
-    document.title = 'Delivery · ' + BRAND() + (OUTLET() ? ' · ' + OUTLET() : '');
-    if (!R.unsub) listen();
+    if (!Object.keys(R.src).length) { if (me.atHome !== false) listen(home()); const o = other(); if (o && me.atOther !== false) listen(o); }
+    render();
   }
-  function stop() { if (R.unsub) { R.unsub(); R.unsub = null; } R.first = true; R.seen.clear(); const r = $('#jtr'); if (r) r.style.display = 'none'; document.body.classList.remove('cv2on'); }
+  function stop() { Object.values(R.src).forEach(x => x.unsub && x.unsub()); R.src = {}; R.only = ''; R.seen.clear(); const r = $('#jtr'); if (r) r.style.display = 'none'; document.body.classList.remove('cv2on'); }
 
-  window.JTRider = { check, start, stop, active: () => !!(R.unsub && R.me),
-    _preview(orders) { R.orders = orders; render(); } };   // local design preview only (no Firestore)
+  window.JTRider = { check, start, stop, active: () => !!(R.me && Object.keys(R.src).length),
+    // for the outlet's own screens: the delivery boys who are only on the other outlet's list
+    otherBoys: async () => ({ name: (other() || {}).name || '', list: (await otherList()) || [] }),
+    _preview(orders) { const o = home(); R.src = { [o.id]: { o, orders: orders.map(q => ({ ...q, _o: o.id, _k: o.id + '~' + q.id })), first: false, err: '', db: window.db } }; render(); } };   // local design preview only (no Firestore)
 })();

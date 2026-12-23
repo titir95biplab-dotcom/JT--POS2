@@ -212,7 +212,11 @@
     if (D.ridersUnsub || !window.firebaseModules) return;
     const { doc, onSnapshot } = window.firebaseModules;
     D.ridersUnsub = onSnapshot(doc(window.db, 'settings', 'riders'), s => { D.riders = (s.exists() && s.data().list) || []; renderRiders(); checkReminders(); }, () => { });
+    const both = async () => { if (!window.JTRider || !JTRider.otherBoys) return; const q = await JTRider.otherBoys(); D.boys2 = q.list; D.boys2At = q.name; renderRiders(); checkReminders(); };   // the two outlets share their delivery boys
+    both(); setInterval(both, 10 * 60000);
   }
+  // everyone who can pick up here: this outlet's list + the other outlet's, unless he is switched Off here
+  const boysHere = () => { const a = D.riders || [], off = new Set(a.filter(r => r.active === false).map(r => r.phone)), on = a.filter(r => r.active !== false), has = new Set(on.map(r => r.phone)); return on.concat((D.boys2 || []).filter(r => r.active !== false && !off.has(r.phone) && !has.has(r.phone))); };
   async function saveRiders(list) {
     const { doc, setDoc } = window.firebaseModules;
     await setDoc(doc(window.db, 'settings', 'riders'), { list, updatedAt: Date.now() }, { merge: true });
@@ -222,12 +226,12 @@
     let box = document.getElementById('jtdRiders');
     if (!box) { box = document.createElement('div'); box.id = 'jtdRiders'; list.parentNode.insertBefore(box, list); }
     const rs = D.riders || [];
-    box.innerHTML = `<div class="jtd-card" style="border-color:rgba(255,183,3,.35)"><div class="jtd-h"><div><b>🛵 Delivery boys (${rs.filter(r => r.active !== false).length})</b>
-      <small>They log in on the customer screen with their phone number and get the delivery panel: pick up → delivered, live everywhere.</small></div></div>
+    box.innerHTML = `<div class="jtd-card" style="border-color:rgba(255,183,3,.35)"><div class="jtd-h"><div><b>🛵 Delivery boys (${boysHere().length})</b>
+      <small>They log in on the customer screen with their phone number and get the delivery panel: pick up → delivered, live everywhere. One panel shows both outlets, so add each delivery boy at one outlet only.</small></div></div>
       <div style="margin-top:8px">${rs.length ? rs.map((r, i) => `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)">
         <div style="flex:1"><b style="${r.active === false ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(r.name)}</b> <small style="color:#9fb0c8">+91 ${esc(r.phone)}</small></div>
         <button data-jtdrt="${i}" style="border:0;border-radius:8px;padding:6px 10px;font-weight:800;background:${r.active === false ? '#1c3a5e' : '#00e5a0'};color:${r.active === false ? '#e5e7eb' : '#062014'};cursor:pointer">${r.active === false ? 'Off' : 'On'}</button>
-        <button data-jtdrx="${i}" style="border:0;border-radius:8px;padding:6px 10px;font-weight:800;background:#3a1d2a;color:#ff8fa3;cursor:pointer">Remove</button></div>`).join('') : '<div style="color:#9fb0c8;font-size:.82rem;padding:6px 0">No delivery boys yet.</div>'}</div>
+        <button data-jtdrx="${i}" style="border:0;border-radius:8px;padding:6px 10px;font-weight:800;background:#3a1d2a;color:#ff8fa3;cursor:pointer">Remove</button></div>`).join('') : (D.boys2 || []).length ? '' : '<div style="color:#9fb0c8;font-size:.82rem;padding:6px 0">No delivery boys yet.</div>'}${(D.boys2 || []).filter(b => !rs.some(r => r.phone === b.phone)).map(b => `<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.08);color:#9fb0c8;font-size:.86rem"><b style="color:#fff${b.active === false ? ';opacity:.45;text-decoration:line-through' : ''}">${esc(b.name)}</b> +91 ${esc(b.phone)} · added at ${esc(D.boys2At || 'the other outlet')}</div>`).join('')}</div>
       <div style="display:flex;gap:6px;margin-top:8px"><input id="jtdRName" placeholder="Name" style="flex:1;min-width:0;padding:9px;border-radius:9px;border:1px solid #2b4a6f;background:#0a1626;color:#fff">
         <input id="jtdRPhone" placeholder="10-digit phone" inputmode="numeric" style="flex:1;min-width:0;padding:9px;border-radius:9px;border:1px solid #2b4a6f;background:#0a1626;color:#fff">
         <button id="jtdRAdd" style="border:0;border-radius:9px;padding:9px 12px;font-weight:800;background:#ffb703;color:#2a1a00;cursor:pointer">Add</button></div></div>`;
@@ -258,7 +262,7 @@
   function tasks() {
     const role = typeof STATE !== 'undefined' ? STATE.role : '';
     if (role !== 'staff' && role !== 'admin') return [];
-    const now = Date.now(), out = [], riders = (D.riders || []).filter(r => r.active !== false).length;
+    const now = Date.now(), out = [], riders = boysHere().length;
     for (const o of D.orders) {
       if (o.status === 'cancelled' || o.status === 'rejected') continue;
       const placed = ms(o.timestamp), who = `${o.customerName || o.phone || 'Customer'} · ₹${o.total}`;
