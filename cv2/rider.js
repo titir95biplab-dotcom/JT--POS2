@@ -18,7 +18,9 @@
   const tm = ms => ms ? new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
   const msOf = v => !v ? 0 : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds ? v.seconds * 1000 : 0;
   const kotOn = o => o.kotStatus === 'preparing' || o.kotStatus === 'completed';
-  const R = { me: null, orders: [], tab: 'pick', only: '', src: {}, seen: new Set(), locs: {}, hist: {}, days: 7, hBusy: false };
+  const R = { me: null, orders: [], tab: 'now', only: '', src: {}, seen: new Set(), locs: {}, hist: {}, days: 7, hBusy: false, gone: [] };
+  // what must survive the phone closing the app while he is on the road: who he is, his orders on the way, notices not yet read
+  const LS = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('jtr_' + k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('jtr_' + k, JSON.stringify(v)); } catch (e) { } } };
 
   // ── the two outlets (public web config, the same values each outlet's own page uses) ──
   const OUTLETS = [
@@ -52,8 +54,11 @@
   async function check(phone) {
     const p = String(phone || '').replace(/\D/g, '').slice(-10); if (p.length !== 10) return null;
     const [h, o] = await Promise.all([homeList(), otherList()]), at = l => (l || []).find(r => r.phone === p), a = at(h), b = at(o), on = r => !!r && r.active !== false;
-    if (!on(a) && !on(b)) return null;
-    return Object.assign({}, on(a) ? a : b, { atHome: !a || on(a), atOther: !b || on(b) });
+    if (on(a) || on(b)) { const me = Object.assign({}, on(a) ? a : b, { atHome: !a || on(a), atOther: !b || on(b) }); LS.set('me', me); return me; }
+    const old = LS.get('me', null);   // no network at this moment: he is still the delivery boy he was a minute ago, not a customer
+    if (old && old.phone === p && (h === null || o === null) && !a && !b) return old;
+    if (old && old.phone === p) LS.set('me', null);
+    return null;
   }
 
   function css() {
@@ -95,6 +100,8 @@
 #jtr .day{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px}#jtr .day b{font-size:15px}#jtr .day span{font-size:12.5px;font-weight:700;color:#7a6a7c}
 #jtr .hl{background:#fff;border:1px solid #f0e2ea;border-radius:16px;overflow:hidden}#jtr .hr{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid #f6ebf1}#jtr .hr:first-child{border-top:0}#jtr .hr b{font-size:14.5px}#jtr .hr small{display:block;color:#7a6a7c;font-size:12px;margin-top:2px}#jtr .hr .amt{font-size:15.5px;white-space:nowrap}#jtr .hr .amt small.cod{color:#c0392b}#jtr .hr .amt small.paid{color:#1f9d55}
 #jtr .more{display:block;width:100%;margin:16px 0 0;border:1px solid #f0e2ea;background:#fff;color:#34194f;border-radius:14px;padding:13px;font-weight:800;font-size:13.5px}
+#jtr .sec{display:flex;align-items:center;gap:7px;margin:16px 2px 9px;font-size:16px;font-weight:800}#jtr .sec:first-child{margin-top:8px}#jtr .sec i{font-style:normal;min-width:24px;text-align:center;border-radius:999px;padding:2px 8px;background:#e055a2;color:#fff;font-size:13px}#jtr .sec.z{color:#7a6a7c}#jtr .sec.z i{background:#eadfe9;color:#7a6a7c}#jtr .none{margin:0 2px 6px;color:#8a7a94;font-size:13.5px}
+#jtr .gone{margin:12px 16px 0;padding:13px 14px;border-radius:16px;background:#ffe9ed;border:1.5px solid #f3a3b3;color:#7c1230}#jtr .gone b{display:block;font-size:16px}#jtr .gone span{display:block;font-size:13.5px;margin:4px 0 10px}#jtr .gone div{display:flex;gap:8px}#jtr .gone a,#jtr .gone button{flex:1;text-align:center;text-decoration:none;border:0;border-radius:11px;padding:11px;font-weight:800;font-size:13.5px;background:#7c1230;color:#fff}#jtr .gone button{background:#fff;color:#7c1230}
 #jtr .warn{margin:10px 16px 0;padding:9px 12px;border-radius:12px;background:#fff4e0;color:#8a4b00;font-size:12.5px;font-weight:700}
 #jtr .empty{text-align:center;color:#7a6a7c;padding:40px 10px}
 #jtr .m{position:fixed;inset:0;z-index:170;background:rgba(20,8,30,.6);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -113,8 +120,11 @@
 
   // which list an order belongs to, for this delivery boy
   const live = o => o.orderType === 'delivery' && !['cancelled', 'rejected', 'requested'].includes(o.status);
-  const toPick = o => live(o) && !['out', 'delivered'].includes(o.dStage) && (o.dStage || kotOn(o) || o.status === 'pending' || o.status === 'completed');
-  const mine = o => live(o) && o.dStage === 'out' && o.riderPhone === R.me.phone;
+  const dayStart = () => { const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); d.setHours(5, 0, 0, 0); return d.getTime(); };   // the shop's day, not midnight
+  const toPick = o => live(o) && !['out', 'delivered'].includes(o.dStage) && msOf(o.timestamp) >= dayStart() && (o.dStage || kotOn(o) || o.status === 'pending' || o.status === 'completed');
+  // on the way: picked up by him, or sent out by the outlet without anybody's name on it (then every delivery boy sees it)
+  const mine = o => live(o) && o.dStage === 'out' && (!o.riderPhone || o.riderPhone === R.me.phone);
+  const doneAt = o => o.deliveredAt || (o.dStageAt && o.dStageAt.delivered) || 0;
   const doneMine = o => o.dStage === 'delivered' && o.riderPhone === R.me.phone;
 
   // ── his own past deliveries, from both outlets (today's come from the live list) ──
@@ -128,11 +138,12 @@
     } finally { R.hBusy = false; R.hAt = Date.now(); render(); }
   }
   const dayOf = v => { const d = new Date(v), a = new Date(), k = x => x.toDateString(); if (k(d) === k(a)) return 'Today'; a.setDate(a.getDate() - 1); return k(d) === k(a) ? 'Yesterday' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  const row = o => { const loc = locOf(o); return `<div class="hr"><div><b>${esc(o.customerName || 'Customer')}</b><small>${Object.keys(R.src).length > 1 ? esc((R.src[o._o] || { o: {} }).o.name) + ' · ' : ''}${loc && loc.addr ? esc(loc.addr) + ' · ' : ''}${tm(doneAt(o))}</small></div><div class="amt">₹${o.total}<small class="${o.codCollected ? 'cod' : 'paid'}">${o.codCollected ? 'CASH TAKEN' : o.status === 'completed' ? 'PAID' : 'NOT PAID'}</small></div></div>`; };
   function history(today) {
     const m = new Map(); Object.values(R.hist).flat().filter(o => !R.only || o._o === R.only).forEach(o => m.set(o._k, o)); today.forEach(o => m.set(o._k, o));
-    const L = [...m.values()].sort((a, b) => (b.deliveredAt || 0) - (a.deliveredAt || 0)), cash = l => l.filter(o => o.codCollected).reduce((s, o) => s + (Number(o.total) || 0), 0), G = new Map();
-    L.forEach(o => { const d = dayOf(o.deliveredAt || msOf(o.timestamp)); G.set(d, (G.get(d) || []).concat(o)); }); if (!G.has('Today')) { const e = [...G]; G.clear(); G.set('Today', []); e.forEach(([k, v]) => G.set(k, v)); }
-    return [...G].map(([d, l]) => `<div class="day"><b>${d}</b><span>${l.length} delivered${cash(l) ? ` · cash ₹${cash(l)}` : ''}</span></div>${l.length ? `<div class="hl">${l.map(o => { const loc = locOf(o); return `<div class="hr"><div><b>${esc(o.customerName || 'Customer')}</b><small>${many() || R.only ? esc((R.src[o._o] || { o: {} }).o.name) + ' · ' : ''}${loc ? esc(loc.addr || '') + ' · ' : ''}${tm(o.deliveredAt)}</small></div><div class="amt">₹${o.total}<small class="${o.codCollected ? 'cod' : 'paid'}">${o.codCollected ? 'CASH TAKEN' : 'PAID'}</small></div></div>`; }).join('')}</div>` : '<div class="empty" style="padding:14px 10px">Nothing delivered yet today.</div>'}`).join('')
+    const L = [...m.values()].sort((a, b) => doneAt(b) - doneAt(a)), cash = l => l.filter(o => o.codCollected).reduce((s, o) => s + (Number(o.total) || 0), 0), G = new Map();
+    L.forEach(o => { const d = dayOf(doneAt(o) || msOf(o.timestamp)); G.set(d, (G.get(d) || []).concat(o)); }); if (!G.has('Today')) { const e = [...G]; G.clear(); G.set('Today', []); e.forEach(([k, v]) => G.set(k, v)); }
+    return [...G].map(([d, l]) => `<div class="day"><b>${d}</b><span>${l.length} delivered${cash(l) ? ` · cash ₹${cash(l)}` : ''}</span></div>${l.length ? `<div class="hl">${l.map(row).join('')}</div>` : '<div class="empty" style="padding:14px 10px">Nothing delivered yet today.</div>'}`).join('')
       + `<button class="more" data-jtrmore>${R.hBusy ? 'Loading…' : R.days === 7 ? 'Show the last 30 days' : 'Last 30 days shown · refresh'}</button>`;
   }
 
@@ -152,8 +163,8 @@
     const ph = String(o.phone || '').replace(/\D/g, '').slice(-10);
     const paid = o.status === 'completed';
     const ready = o.kotStatus === 'completed';
-    const tag = o.dStage === 'delivered' ? `<span class="tag t-done">✔ Delivered ${tm(o.deliveredAt)}</span>`
-      : o.dStage === 'out' ? `<span class="tag t-out">➤ On the way · picked ${tm(o.pickedAt)}</span>`
+    const tag = o.dStage === 'delivered' ? `<span class="tag t-done">✔ Delivered ${tm(doneAt(o))}</span>`
+      : o.dStage === 'out' ? `<span class="tag t-out">➤ On the way · ${o.riderPhone ? 'picked ' + tm(o.pickedAt || (o.dStageAt || {}).out) : 'sent out by the outlet ' + tm((o.dStageAt || {}).out)}</span>`
       : ready ? '<span class="tag t-ready">✅ Food ready — pick up now</span>' : '<span class="tag t-prep">♨ Being prepared</span>';
     const due = o.etaAt ? ` · deliver by ${tm(o.etaAt)}` : '';
     const map = loc ? `https://maps.google.com/?q=${loc.lat},${loc.lng}` : '';
@@ -177,15 +188,27 @@
     document.title = 'Delivery · ' + BRAND() + (nm ? ' · ' + nm : '');
     R.orders = Object.values(R.src).flatMap(x => x.orders).sort((a, b) => msOf(b.timestamp) - msOf(a.timestamp));
     if (R.only && !R.src[R.only]) R.only = '';
-    const see = R.orders.filter(o => !R.only || o._o === R.only), pick = see.filter(toPick), my = see.filter(mine), done = see.filter(doneMine);
-    const n = { pick: pick.length, mine: my.length, done: done.length };
+    const see = R.orders.filter(o => !R.only || o._o === R.only), pick = see.filter(toPick), my = see.filter(mine), today = see.filter(o => doneMine(o) && dayOf(doneAt(o) || msOf(o.timestamp)) === 'Today').sort((a, b) => doneAt(b) - doneAt(a));
+    const n = { now: pick.length + my.length, done: today.length };
     root.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === R.tab); const i = b.querySelector('i'); if (i) { i.textContent = n[b.dataset.t]; i.style.display = n[b.dataset.t] ? '' : 'none'; } });
-    const inTab = R.tab === 'pick' ? toPick : R.tab === 'mine' ? mine : doneMine, cnt = id => R.orders.filter(o => o._o === id && inTab(o)).length;
-    $('#jtr .flt').innerHTML = many() ? `<button data-jtro="" class="${R.only ? '' : 'on'}">Both outlets</button>` + Object.values(R.src).map(x => `<button data-jtro="${x.o.id}" class="${R.only === x.o.id ? 'on' : ''}">${esc(x.o.name)} (${cnt(x.o.id)})</button>`).join('') : '';
-    $('#jtr .wl').innerHTML = Object.values(R.src).filter(x => x.err).map(x => `<div class="warn">⚠ ${esc(x.o.name)}: orders could not load. Check the internet, or call the outlet.</div>`).join('');
-    const show = R.tab === 'pick' ? pick : R.tab === 'mine' ? my : done, wait = Object.values(R.src).some(x => x.first && !x.err);
-    $('#jtr .list').innerHTML = R.tab === 'done' && !wait ? history(done) : show.length ? show.map(card).join('')
-      : `<div class="empty">${wait ? 'Loading orders…' : R.tab === 'pick' ? 'No orders waiting for pick-up right now.<br>New ones appear here with a sound. 🔔' : R.tab === 'mine' ? 'You have no orders on the way.' : 'Nothing delivered yet today.'}</div>`;
+    const inTab = o => R.tab === 'done' ? doneMine(o) : toPick(o) || mine(o), cnt = id => R.orders.filter(o => o._o === id && inTab(o)).length;
+    $('#jtr .flt').innerHTML = many() ? `<button data-jtro="" class="${R.only ? '' : 'on'}">Both outlets</button>` + Object.values(R.src).map(x => `<button data-jtro="${x.o.id}" class="${R.only === x.o.id ? 'on' : ''}">${esc(x.o.name)}${R.tab === 'done' ? '' : ` (${cnt(x.o.id)})`}</button>`).join('') : '';
+    const wait = Object.values(R.src).some(x => x.first && !x.err), ds = dayStart();
+    $('#jtr .wl').innerHTML = R.gone.map((g, i) => `<div class="gone"><b>❌ ${esc(g.name)} · ₹${g.total}</b><span>${g.why === 'cancelled' ? 'The outlet cancelled this order.' : g.why === 'given' ? 'This order was given to ' + esc(g.to || 'someone else') + '.' : 'The outlet removed this order.'} Call the outlet before you go.</span><div><a href="tel:+91${esc(g.ph)}">☎ ${esc(g.shop)} outlet</a><button data-jtrgone="${i}">OK</button></div></div>`).join('')
+      + Object.values(R.src).filter(x => x.err).map(x => `<div class="warn">⚠ ${esc(x.o.name)}: orders could not load. Check the internet, or call the outlet.</div>`).join('');
+    const sec = (ic, t, l, body, none) => `<h4 class="sec ${l ? '' : 'z'}">${ic} ${t}<i>${l}</i></h4>${l ? body : `<div class="none">${none}</div>`}`;
+    $('#jtr .list').innerHTML = R.tab === 'done' ? (wait && !today.length ? '<div class="empty">Loading…</div>' : history(see.filter(doneMine)))
+      : sec('🛵', 'On the way', my.length, my.map(card).join(''), wait ? 'Loading…' : 'No order with you right now.')
+      + sec('📦', 'To pick up', pick.length, pick.map(card).join(''), wait ? 'Loading…' : 'Nothing waiting. New orders appear here with a sound. 🔔')
+      + sec('✔', 'Delivered today', today.length, `<div class="hl">${today.map(row).join('')}</div>`, 'Nothing delivered yet today.');
+  }
+  // His orders on the way are remembered on the phone. If one stops being his without being delivered, he is told why.
+  function remember(x) {
+    const k0 = 'on_' + x.o.id, was = LS.get(k0, []), now = x.orders.filter(o => live(o) && o.dStage === 'out' && o.riderPhone === R.me.phone);
+    was.forEach(w => { if (now.some(o => o.id === w.id) || w.rider !== R.me.phone) return; const o = x.orders.find(q => q.id === w.id);
+      const why = !o ? (w.at > Date.now() - 20 * 36e5 ? 'removed' : '') : o.status === 'cancelled' || o.status === 'rejected' ? 'cancelled' : o.dStage === 'delivered' ? '' : o.riderPhone && o.riderPhone !== R.me.phone ? 'given' : '';
+      if (why) { R.gone.unshift({ name: w.name, total: w.total, why, to: o && o.riderName, shop: x.o.name, ph: x.o.phone, at: Date.now() }); R.gone = R.gone.slice(0, 5); LS.set('gone', R.gone); chime(); } });
+    LS.set(k0, now.map(o => ({ id: o.id, rider: R.me.phone, name: o.customerName || 'Customer', total: o.total, at: msOf(o.timestamp), full: JSON.parse(JSON.stringify({ ...o, timestamp: msOf(o.timestamp) })) })));
   }
 
   function ask(title, text, okLabel, okColor) {
@@ -213,7 +236,8 @@
         t.update(ref, { dStage: 'out', dTracked: true, dStageAt: Object.assign({}, d.dStageAt || {}, { out: now }), dStageBy: Object.assign({}, d.dStageBy || {}, { out: 'rider' }),
           riderPhone: R.me.phone, riderName: R.me.name, pickedAt: now });
       });
-      R.tab = 'mine'; toast('Picked up — the customer can see you are on the way'); render();
+      Object.assign(o, { dStage: 'out', riderPhone: R.me.phone, riderName: R.me.name, pickedAt: Date.now() }); remember(R.src[o._o]);
+      R.tab = 'now'; toast('Picked up — the customer can see you are on the way'); render(); $('#jtr').scrollTop = 0;
     } catch (e) { toast(/permission/i.test(e.message) ? 'Not allowed — please tell the outlet (permission)' : e.message); }
   }
   async function delivered(id) {
@@ -223,56 +247,63 @@
     try {
       const now = Date.now();
       await updateDoc(doc(db, 'orders', o.id), { dStage: 'delivered', dStageAt: Object.assign({}, o.dStageAt || {}, { delivered: now }), dStageBy: Object.assign({}, o.dStageBy || {}, { delivered: 'rider' }),
-        deliveredAt: now, codCollected: o.status !== 'completed' });
-      R.tab = 'done'; toast('Marked delivered ✔ The outlet can see it now'); render(); loadHist();
+        deliveredAt: now, codCollected: o.status !== 'completed', ...(o.riderPhone ? {} : { riderPhone: R.me.phone, riderName: R.me.name, pickedAt: (o.dStageAt || {}).out || now }) });
+      Object.assign(o, { dStage: 'delivered', deliveredAt: now, codCollected: o.status !== 'completed', riderPhone: R.me.phone, riderName: R.me.name, pickedAt: o.pickedAt || now }); remember(R.src[o._o]);
+      toast('Marked delivered ✔ The outlet can see it now'); render(); R.hAt = 0;
     } catch (e) { toast(/permission/i.test(e.message) ? 'Not allowed — please tell the outlet (permission)' : e.message); }
   }
 
   // one live list per outlet; if one cannot load, the other keeps working
   async function listen(o) {
-    const x = R.src[o.id] = { o, orders: [], first: true, err: '', unsub: null, db: null }, gone = () => R.src[o.id] !== x;
+    const was = R.src[o.id], saved = LS.get('on_' + o.id, []).filter(w => w.rider === R.me.phone && w.full).map(w => ({ ...w.full, id: w.id, _o: o.id, _k: o.id + '~' + w.id }));   // his orders are on the screen before the network answers
+    const x = R.src[o.id] = { o, orders: was ? was.orders : saved, first: was ? was.first : true, err: '', unsub: null, db: null, at: Date.now() }, gone = () => R.src[o.id] !== x;
+    if (was && was.unsub) was.unsub();
     try {
       const { collection, query, where, onSnapshot, Timestamp } = window.firebaseModules, db = x.db = await dbOf(o); if (gone()) return;
-      const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-      x.unsub = onSnapshot(query(collection(db, 'orders'), where('timestamp', '>=', Timestamp.fromDate(t0))), snap => {
-        x.err = ''; x.orders = snap.docs.map(d => ({ ...d.data(), id: d.id, _o: o.id, _k: o.id + '~' + d.id })).filter(q => q.orderType === 'delivery');
+      x.unsub = onSnapshot(query(collection(db, 'orders'), where('timestamp', '>=', Timestamp.fromDate(new Date(Date.now() - 24 * 36e5)))), snap => {   // the last 24 hours, so an order taken before midnight stays
+        if (gone()) return; const cached = snap.metadata && snap.metadata.fromCache; if (cached && !snap.docs.length) return;   // offline start: keep what is on the screen
+        x.err = ''; x.at = Date.now(); x.orders = snap.docs.map(d => ({ ...d.data(), id: d.id, _o: o.id, _k: o.id + '~' + d.id })).filter(q => q.orderType === 'delivery');
         const fresh = x.orders.filter(toPick).filter(q => !R.seen.has(q._k));
         x.orders.forEach(q => R.seen.add(q._k));
         if (fresh.length && !x.first) { chime(); toast('🔔 New order to pick up' + (many() ? ' — ' + o.name : '')); }
-        x.first = false; render();
+        if (!cached) remember(x); x.first = false; render();
       }, e => { x.err = e.message || 'error'; x.unsub = null; render(); again(o, x); });
     } catch (e) { x.err = e.message || 'error'; render(); again(o, x); }
   }
+  // back from Maps, a call or a dead zone: phones freeze pages in the background, so ask for the list again
+  function wake() { if (!R.me || document.visibilityState === 'hidden') return; Object.values(R.src).forEach(x => { if (x.err || Date.now() - x.at > 20000) listen(x.o); }); render(); }
   function again(o, x) { setTimeout(() => { if (R.src[o.id] === x && x.err) { if (x.unsub) x.unsub(); listen(o); } }, 20000); }   // keep trying quietly
 
   function start(me) {
-    R.me = me; css();
+    R.me = me; css(); R.gone = LS.get('gone', []).filter(g => g.at > Date.now() - 12 * 36e5);
     if (!$('#cv2font')) { const f = document.createElement('link'); f.id = 'cv2font'; f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap'; document.head.appendChild(f); }
     let root = $('#jtr');
     if (!root) {
       root = document.createElement('div'); root.id = 'jtr';
       root.innerHTML = `<div class="wrap"><div class="hd"><div class="h1"><div class="lg"><img src="logo-192.png" alt=""></div>
         <div><b class="jtrB">${esc(BRAND())}${OUTLET() ? ' · ' + esc(OUTLET()) : ''}</b><small>Delivery panel · ${esc(me.name)}</small></div><button class="lo" data-jtrlo>Logout</button></div></div>
-        <div class="tabs"><button data-t="pick" class="on">To pick up<i></i></button><button data-t="mine">On the way<i></i></button><button data-t="done">History<i></i></button></div>
+        <div class="tabs"><button data-t="now" class="on">Orders<i></i></button><button data-t="done">History<i></i></button></div>
         <div class="flt"></div><div class="wl"></div>
         <div class="list"><div class="empty">Loading orders…</div></div></div><div class="toast"></div>`;
       document.body.appendChild(root);
       root.addEventListener('click', e => {
-        const t = e.target.closest('[data-t],[data-jtro],[data-jtrpick],[data-jtrdone],[data-jtrlo],[data-jtrmore]'); if (!t) return;
+        const t = e.target.closest('[data-t],[data-jtro],[data-jtrpick],[data-jtrdone],[data-jtrlo],[data-jtrmore],[data-jtrgone]'); if (!t) return;
         if (t.dataset.t) { R.tab = t.dataset.t; render(); if (R.tab === 'done' && !(R.hAt > Date.now() - 60000)) loadHist(); return; }
+        if (t.dataset.jtrgone != null) { R.gone.splice(+t.dataset.jtrgone, 1); LS.set('gone', R.gone); render(); return; }
         if (t.dataset.jtrmore != null) { R.days = 30; loadHist(); render(); return; }
         if (t.dataset.jtro != null) { R.only = t.dataset.jtro; render(); return; }
         if (t.dataset.jtrpick) return pickUp(t.dataset.jtrpick);
         if (t.dataset.jtrdone) return delivered(t.dataset.jtrdone);
-        if (t.dataset.jtrlo != null) { stop(); if (window.logout) window.logout(); }
+        if (t.dataset.jtrlo != null) { LS.set('me', null); stop(); if (window.logout) window.logout(); }
       });
+      document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake); window.addEventListener('pageshow', wake);
       document.addEventListener('pointerdown', () => { try { R.ac = R.ac || new (window.AudioContext || window.webkitAudioContext)(); if (R.ac.state === 'suspended') R.ac.resume(); } catch (e) { } }, { passive: true });
     }
     root.style.display = ''; document.body.classList.add('cv2on');
     if (!Object.keys(R.src).length) { if (me.atHome !== false) listen(home()); const o = other(); if (o && me.atOther !== false) listen(o); }
     render();
   }
-  function stop() { Object.values(R.src).forEach(x => x.unsub && x.unsub()); R.src = {}; R.only = ''; R.hist = {}; R.hAt = 0; R.days = 7; R.seen.clear(); const r = $('#jtr'); if (r) r.style.display = 'none'; document.body.classList.remove('cv2on'); }
+  function stop() { Object.values(R.src).forEach(x => x.unsub && x.unsub()); R.src = {}; R.only = ''; R.hist = {}; R.hAt = 0; R.days = 7; R.tab = 'now'; R.me = null; R.seen.clear(); const r = $('#jtr'); if (r) r.style.display = 'none'; document.body.classList.remove('cv2on'); }
 
   window.JTRider = { check, start, stop, active: () => !!(R.me && Object.keys(R.src).length),
     // for the outlet's own screens: the delivery boys who are only on the other outlet's list

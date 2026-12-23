@@ -234,6 +234,8 @@ openWA(o.phone, `➤ *Current location needed* — ${store()}\n\nHi ${name}, আ
     const { doc, updateDoc } = window.firebaseModules;
     const at = Object.assign({}, o.dStageAt || {}, { [stage]: Date.now() });
     const upd = Object.assign({ dStage: stage, dStageAt: at, dTracked: true }, extra || {});
+    if (stage === 'delivered' && !o.deliveredAt) upd.deliveredAt = at.delivered;
+    if ((stage === 'out' || stage === 'delivered') && !o.riderPhone) { const b = boysHere(); if (b.length === 1) Object.assign(upd, { riderPhone: b[0].phone, riderName: b[0].name, pickedAt: at.out || at[stage] }); }   // only one delivery boy: it is his, and shows on his phone and in his history
     await updateDoc(doc(window.db, 'orders', o.id), upd);
     Object.assign(o, upd);
   }
