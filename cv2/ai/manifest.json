@@ -1,5 +1,5 @@
 {
- "v": 2,
+ "v": 3,
  "items": {
   "500 ml water": "cv2/ai/items/500_ml_water.webp",
   "baked cheesy chicken momo": "cv2/ai/items/baked_cheesy_chicken_momo.webp",
@@ -204,5 +204,46 @@
    "cat": "Brownie Special",
    "img": "cv2/ai/banners/brownie.webp"
   }
- ]
+ ],
+ "own": {
+  "10bF3-kbiBiYcVLL-Zp-AFPTBFajsD_oJ": 1,
+  "144NaxJ0u64GMOpyoA7xOG_R9Hp09KhlX": 1,
+  "15gt4illallb5D-EZWGXyH-J_q5MTgwAk": 1,
+  "169CtRXBpg0PQ-r5NGyRahUHltZqZFip0": 1,
+  "17sk5oolZYOk2_38UZSI-TnBgVLfq4ZVg": 1,
+  "19P7hVn4iXjxwCenpFUlE8ov8v2zpuq-a": 1,
+  "19VrgRZp_3IYsBMZbfE2PM3EbUv6guBQJ": 1,
+  "1BHx5J0Hz201pNxCVs6Jmkrqy2_8sVSyg": 1,
+  "1CdyfVc1O3uHI3JbkLwM8FkbMP79PdJCC": 1,
+  "1CinzJgYQyBe5fNZKNfvG4dqskWZjOewk": 1,
+  "1EHuXx1BVaOAc4yu2fwgOXDGHEdlWdHKU": 1,
+  "1F0yTWp038_WQcv7QeeMLgXhou30k37r1": 1,
+  "1IA_5uEnSMkwAZnKxkxEImOvv-WCDRaOk": 1,
+  "1IBoapp2f6tn8efMALtLvD0jAfu4Fn6CV": 1,
+  "1J15kRmPAKEC4sA6G3iay4vQ6APkgiznZ": 1,
+  "1NtH11EqsoSDis7YqHOgxIrCpWvvQPnOF": 1,
+  "1OY6V_xbeSLNzaPyGywx7_WF8DceqvvOg": 1,
+  "1Old2U7g6E09AEizr8f6QR5uARrbKTvCz": 1,
+  "1OxuNEjBO7Ei-jPNcDTqFkVuxYzpXzNQZ": 1,
+  "1R0lQlebzg_eafj5TU-FiSUAl81l1V81M": 1,
+  "1RBasCHhVAFWPyiN8wItg0NB63kHsP7kr": 1,
+  "1RhkMY2XQtPpKXeDz88Gd_kmUZ2S7mmBS": 1,
+  "1WjrQwcQYzbILYMuAcHGa3WoLu_kjaPDk": 1,
+  "1X3fu3YndXx2OzXCkgwKjgYwkQbeqUIAA": 1,
+  "1a-0RlaidTlm22-P3gAArk1sVugqyrEPS": 1,
+  "1bpYMKMPzrnWbEq1tnwrZ8MTLfi6Pr8d_": 1,
+  "1cFO7vPiep-gI7YNWIWb9-vEpVtAY6pZL": 1,
+  "1fvDg9ZQFpGoLYtfFlp6fx5B0UhPkKGjz": 1,
+  "1gYMetzoQAJ9nMvVBvFaVkfebi1z9BqzR": 1,
+  "1h3oJMV5XgIghctfZBAPAp7WqZeaAstor": 1,
+  "1h5Bun47dOAheNRFveem0gMEDJ2yFJ-sW": 1,
+  "1i_ZdQ5yWSAeVgXh3cZTPbeG_sW71C93N": 1,
+  "1kv3Ks-dcNBVktITrga-ieLR9irvS9bcI": 1,
+  "1opFobFEYPy-LbFBX_kc0_Lw2iQgQvaHD": 1,
+  "1pApvAR6LFZJXSfY-mU5kRJWePWEfuRCf": 1,
+  "1sBvPRlLZXXC0GWLZdClrVJPE1oCqIsJ-": 1,
+  "1t7IjZ0R2DEoCbHggpeHlhnQUth5w95pf": 1,
+  "1vMLix2OL5_P7KwvTL39Ve8LmcXQboY3T": 1,
+  "1wOSJFrPNcDaq-S3_9HO9oRQsZwMlz0_7": 1
+ }
 }
