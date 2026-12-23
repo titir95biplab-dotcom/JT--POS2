@@ -113,6 +113,7 @@
 
   function render() {
     const root = $('#jtr'); if (!root) return;
+    const hb = $('#jtr .jtrB'); if (hb) hb.textContent = BRAND() + (OUTLET() ? ' · ' + OUTLET() : '');   // the outlet name arrives with the store settings, after the first paint
     const pick = R.orders.filter(toPick), my = R.orders.filter(mine), done = R.orders.filter(doneMine);
     const n = { pick: pick.length, mine: my.length, done: done.length };
     root.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === R.tab); const i = b.querySelector('i'); if (i) { i.textContent = n[b.dataset.t]; i.style.display = n[b.dataset.t] ? '' : 'none'; } });
@@ -181,7 +182,7 @@
     if (!root) {
       root = document.createElement('div'); root.id = 'jtr';
       root.innerHTML = `<div class="wrap"><div class="hd"><div class="h1"><div class="lg"><img src="logo-192.png" alt=""></div>
-        <div><b>${esc(BRAND())}${OUTLET() ? ' · ' + esc(OUTLET()) : ''}</b><small>Delivery panel · ${esc(me.name)}</small></div><button class="lo" data-jtrlo>Logout</button></div></div>
+        <div><b class="jtrB">${esc(BRAND())}${OUTLET() ? ' · ' + esc(OUTLET()) : ''}</b><small>Delivery panel · ${esc(me.name)}</small></div><button class="lo" data-jtrlo>Logout</button></div></div>
         <div class="tabs"><button data-t="pick" class="on">To pick up<i></i></button><button data-t="mine">On the way<i></i></button><button data-t="done">Delivered<i></i></button></div>
         <div class="list"><div class="empty">Loading orders…</div></div></div><div class="toast"></div>`;
       document.body.appendChild(root);
