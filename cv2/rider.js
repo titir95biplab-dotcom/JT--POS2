@@ -18,7 +18,7 @@
   const tm = ms => ms ? new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
   const msOf = v => !v ? 0 : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds ? v.seconds * 1000 : 0;
   const kotOn = o => o.kotStatus === 'preparing' || o.kotStatus === 'completed';
-  const R = { me: null, orders: [], tab: 'pick', only: '', src: {}, seen: new Set(), locs: {} };
+  const R = { me: null, orders: [], tab: 'pick', only: '', src: {}, seen: new Set(), locs: {}, hist: {}, days: 7, hBusy: false };
 
   // ── the two outlets (public web config, the same values each outlet's own page uses) ──
   const OUTLETS = [
@@ -92,6 +92,9 @@
 #jtr .from b{font-size:14px;font-weight:800}#jtr .from a{margin-left:auto;color:inherit;text-decoration:none;font-weight:800;border:1px solid currentColor;border-radius:9px;padding:5px 9px;white-space:nowrap}
 #jtr .o1{--oc:#a01b66;--ob:#fdeaf4}#jtr .o2{--oc:#a34b00;--ob:#fff1e0}
 #jtr .flt{display:flex;gap:6px;margin:8px 16px 0}#jtr .flt button{border:1px solid #f0e2ea;background:#fff;color:#7a6a7c;border-radius:999px;padding:7px 13px;font-weight:800;font-size:12.5px}#jtr .flt button.on{background:#e055a2;border-color:#e055a2;color:#fff}
+#jtr .day{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px}#jtr .day b{font-size:15px}#jtr .day span{font-size:12.5px;font-weight:700;color:#7a6a7c}
+#jtr .hl{background:#fff;border:1px solid #f0e2ea;border-radius:16px;overflow:hidden}#jtr .hr{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid #f6ebf1}#jtr .hr:first-child{border-top:0}#jtr .hr b{font-size:14.5px}#jtr .hr small{display:block;color:#7a6a7c;font-size:12px;margin-top:2px}#jtr .hr .amt{font-size:15.5px;white-space:nowrap}#jtr .hr .amt small.cod{color:#c0392b}#jtr .hr .amt small.paid{color:#1f9d55}
+#jtr .more{display:block;width:100%;margin:16px 0 0;border:1px solid #f0e2ea;background:#fff;color:#34194f;border-radius:14px;padding:13px;font-weight:800;font-size:13.5px}
 #jtr .warn{margin:10px 16px 0;padding:9px 12px;border-radius:12px;background:#fff4e0;color:#8a4b00;font-size:12.5px;font-weight:700}
 #jtr .empty{text-align:center;color:#7a6a7c;padding:40px 10px}
 #jtr .m{position:fixed;inset:0;z-index:170;background:rgba(20,8,30,.6);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -113,6 +116,25 @@
   const toPick = o => live(o) && !['out', 'delivered'].includes(o.dStage) && (o.dStage || kotOn(o) || o.status === 'pending' || o.status === 'completed');
   const mine = o => live(o) && o.dStage === 'out' && o.riderPhone === R.me.phone;
   const doneMine = o => o.dStage === 'delivered' && o.riderPhone === R.me.phone;
+
+  // ── his own past deliveries, from both outlets (today's come from the live list) ──
+  async function loadHist() {
+    if (R.hBusy) return; R.hBusy = true;
+    try {
+      const { collection, query, where, getDocs } = window.firebaseModules, from = Date.now() - R.days * 864e5;
+      await Promise.all(Object.values(R.src).filter(x => x.db).map(async x => {
+        try { const s = await getDocs(query(collection(x.db, 'orders'), where('pickedAt', '>=', from))); R.hist[x.o.id] = s.docs.map(d => ({ ...d.data(), id: d.id, _o: x.o.id, _k: x.o.id + '~' + d.id })).filter(doneMine); } catch (e) { }
+      }));
+    } finally { R.hBusy = false; R.hAt = Date.now(); render(); }
+  }
+  const dayOf = v => { const d = new Date(v), a = new Date(), k = x => x.toDateString(); if (k(d) === k(a)) return 'Today'; a.setDate(a.getDate() - 1); return k(d) === k(a) ? 'Yesterday' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  function history(today) {
+    const m = new Map(); Object.values(R.hist).flat().filter(o => !R.only || o._o === R.only).forEach(o => m.set(o._k, o)); today.forEach(o => m.set(o._k, o));
+    const L = [...m.values()].sort((a, b) => (b.deliveredAt || 0) - (a.deliveredAt || 0)), cash = l => l.filter(o => o.codCollected).reduce((s, o) => s + (Number(o.total) || 0), 0), G = new Map();
+    L.forEach(o => { const d = dayOf(o.deliveredAt || msOf(o.timestamp)); G.set(d, (G.get(d) || []).concat(o)); }); if (!G.has('Today')) { const e = [...G]; G.clear(); G.set('Today', []); e.forEach(([k, v]) => G.set(k, v)); }
+    return [...G].map(([d, l]) => `<div class="day"><b>${d}</b><span>${l.length} delivered${cash(l) ? ` · cash ₹${cash(l)}` : ''}</span></div>${l.length ? `<div class="hl">${l.map(o => { const loc = locOf(o); return `<div class="hr"><div><b>${esc(o.customerName || 'Customer')}</b><small>${many() || R.only ? esc((R.src[o._o] || { o: {} }).o.name) + ' · ' : ''}${loc ? esc(loc.addr || '') + ' · ' : ''}${tm(o.deliveredAt)}</small></div><div class="amt">₹${o.total}<small class="${o.codCollected ? 'cod' : 'paid'}">${o.codCollected ? 'CASH TAKEN' : 'PAID'}</small></div></div>`; }).join('')}</div>` : '<div class="empty" style="padding:14px 10px">Nothing delivered yet today.</div>'}`).join('')
+      + `<button class="more" data-jtrmore>${R.hBusy ? 'Loading…' : R.days === 7 ? 'Show the last 30 days' : 'Last 30 days shown · refresh'}</button>`;
+  }
 
   function locOf(o) {
     if (o.deliveryLoc && typeof o.deliveryLoc.lat === 'number') return o.deliveryLoc;
@@ -162,7 +184,7 @@
     $('#jtr .flt').innerHTML = many() ? `<button data-jtro="" class="${R.only ? '' : 'on'}">Both outlets</button>` + Object.values(R.src).map(x => `<button data-jtro="${x.o.id}" class="${R.only === x.o.id ? 'on' : ''}">${esc(x.o.name)} (${cnt(x.o.id)})</button>`).join('') : '';
     $('#jtr .wl').innerHTML = Object.values(R.src).filter(x => x.err).map(x => `<div class="warn">⚠ ${esc(x.o.name)}: orders could not load. Check the internet, or call the outlet.</div>`).join('');
     const show = R.tab === 'pick' ? pick : R.tab === 'mine' ? my : done, wait = Object.values(R.src).some(x => x.first && !x.err);
-    $('#jtr .list').innerHTML = show.length ? show.map(card).join('')
+    $('#jtr .list').innerHTML = R.tab === 'done' && !wait ? history(done) : show.length ? show.map(card).join('')
       : `<div class="empty">${wait ? 'Loading orders…' : R.tab === 'pick' ? 'No orders waiting for pick-up right now.<br>New ones appear here with a sound. 🔔' : R.tab === 'mine' ? 'You have no orders on the way.' : 'Nothing delivered yet today.'}</div>`;
   }
 
@@ -202,7 +224,7 @@
       const now = Date.now();
       await updateDoc(doc(db, 'orders', o.id), { dStage: 'delivered', dStageAt: Object.assign({}, o.dStageAt || {}, { delivered: now }), dStageBy: Object.assign({}, o.dStageBy || {}, { delivered: 'rider' }),
         deliveredAt: now, codCollected: o.status !== 'completed' });
-      toast('Marked delivered ✔'); render();
+      R.tab = 'done'; toast('Marked delivered ✔ The outlet can see it now'); render(); loadHist();
     } catch (e) { toast(/permission/i.test(e.message) ? 'Not allowed — please tell the outlet (permission)' : e.message); }
   }
 
@@ -231,13 +253,14 @@
       root = document.createElement('div'); root.id = 'jtr';
       root.innerHTML = `<div class="wrap"><div class="hd"><div class="h1"><div class="lg"><img src="logo-192.png" alt=""></div>
         <div><b class="jtrB">${esc(BRAND())}${OUTLET() ? ' · ' + esc(OUTLET()) : ''}</b><small>Delivery panel · ${esc(me.name)}</small></div><button class="lo" data-jtrlo>Logout</button></div></div>
-        <div class="tabs"><button data-t="pick" class="on">To pick up<i></i></button><button data-t="mine">On the way<i></i></button><button data-t="done">Delivered<i></i></button></div>
+        <div class="tabs"><button data-t="pick" class="on">To pick up<i></i></button><button data-t="mine">On the way<i></i></button><button data-t="done">History<i></i></button></div>
         <div class="flt"></div><div class="wl"></div>
         <div class="list"><div class="empty">Loading orders…</div></div></div><div class="toast"></div>`;
       document.body.appendChild(root);
       root.addEventListener('click', e => {
-        const t = e.target.closest('[data-t],[data-jtro],[data-jtrpick],[data-jtrdone],[data-jtrlo]'); if (!t) return;
-        if (t.dataset.t) { R.tab = t.dataset.t; render(); return; }
+        const t = e.target.closest('[data-t],[data-jtro],[data-jtrpick],[data-jtrdone],[data-jtrlo],[data-jtrmore]'); if (!t) return;
+        if (t.dataset.t) { R.tab = t.dataset.t; render(); if (R.tab === 'done' && !(R.hAt > Date.now() - 60000)) loadHist(); return; }
+        if (t.dataset.jtrmore != null) { R.days = 30; loadHist(); render(); return; }
         if (t.dataset.jtro != null) { R.only = t.dataset.jtro; render(); return; }
         if (t.dataset.jtrpick) return pickUp(t.dataset.jtrpick);
         if (t.dataset.jtrdone) return delivered(t.dataset.jtrdone);
@@ -249,7 +272,7 @@
     if (!Object.keys(R.src).length) { if (me.atHome !== false) listen(home()); const o = other(); if (o && me.atOther !== false) listen(o); }
     render();
   }
-  function stop() { Object.values(R.src).forEach(x => x.unsub && x.unsub()); R.src = {}; R.only = ''; R.seen.clear(); const r = $('#jtr'); if (r) r.style.display = 'none'; document.body.classList.remove('cv2on'); }
+  function stop() { Object.values(R.src).forEach(x => x.unsub && x.unsub()); R.src = {}; R.only = ''; R.hist = {}; R.hAt = 0; R.days = 7; R.seen.clear(); const r = $('#jtr'); if (r) r.style.display = 'none'; document.body.classList.remove('cv2on'); }
 
   window.JTRider = { check, start, stop, active: () => !!(R.me && Object.keys(R.src).length),
     // for the outlet's own screens: the delivery boys who are only on the other outlet's list

@@ -5647,6 +5647,7 @@ function filterMenu(text) {
                         total: total + custEditDelivery,
                         orderType: orderType,
                         requestedRedeem: custEditRedeem,
+                        ...(orderType === 'delivery' && STATE.custDeliveryLoc ? { deliveryLoc: STATE.custDeliveryLoc } : {}),
                         stockBlocked: true,
                         stockModel: 'reserved-v2'
                     });
@@ -6077,11 +6078,10 @@ const customerDisplay = o.customerName
     : `<strong>${o.phone}</strong>${callBtn}`;
 
                 const isDelivery = o.orderType === 'delivery';
-                const safeName = (o.customerName || '').replace(/'/g, "\\'");
                 const typeBadge = `<span style="font-size:0.65rem; margin-left:6px; padding:1px 6px; border-radius:4px; background:rgba(0,212,255,0.18); color:var(--primary); font-weight:700;">${orderTypeLabel(o.orderType)}</span>`;
-                // "Accept (Paid)" opens the payment modal so the order is COMPLETED directly
-                // (skips pending → can't be lost/deleted as an unpaid pending order).
-                const pendingLabel = isDelivery ? '💵 Accept (COD)' : '🍽️ Accept (Pay later)';
+                // EVERY order a customer sends lands here first, dine-in or delivery. Accept is one step:
+                // a delivery order then moves to the 🛵 Delivery tab (Send QR / Paid / COD wait there),
+                // a dine-in order to ⏳ Current (Send QR / Bill).
                 // The customer asked to spend points from their own phone. Surfaced
                 // here so the counter knows before it opens the payment screen.
                 const redeemBadge = (o.requestedRedeem > 0 && o.orderType !== 'delivery')
@@ -6093,12 +6093,8 @@ const customerDisplay = o.customerName
                 const switchBtn = `<button class="btn btn-warning btn-sm w-full" style="font-size:0.72rem;" onclick="event.stopPropagation(); switchOrderType('${o.id}', '${nextType}', '${o.orderType || 'dine-in'}')">🔄 To ${nextType === 'delivery' ? '🚚 Delivery' : '🍽️ Dine-in'}</button>`;
                 const buttonRow = `
                     <div class="flex gap-2" style="margin-top:10px;">
-                        <button class="btn btn-sm w-full" style="background:#25D366; color:#000; border:none;" onclick="sendDeliveryQR('${o.phone}', ${o.total}, '${safeName}')">📤 Send QR</button>
-                        <button class="btn btn-success btn-sm w-full" onclick="openPaymentModal('${o.id}', ${o.total}, '${o.phone}')">✅ Accept (Paid)</button>
-                    </div>
-                    <div class="flex gap-2" style="margin-top:6px;">
-                        <button class="btn btn-secondary btn-sm w-full" onclick="updateOrderStatus('${o.id}', 'pending')">${pendingLabel}</button>
-                        <button class="btn btn-danger btn-sm w-full" onclick="updateOrderStatus('${o.id}', 'cancelled')">Reject</button>
+                        <button class="btn btn-success w-full" style="flex:2;" onclick="acceptRequest('${o.id}')">✅ Accept <span style="font-weight:600; font-size:0.75rem;">→ ${isDelivery ? '🛵 Delivery' : '⏳ Current'}</span></button>
+                        <button class="btn btn-danger" style="flex:1;" onclick="confirm('Reject this order?') && updateOrderStatus('${o.id}', 'cancelled')">Reject</button>
                     </div>
                     <div class="flex gap-2" style="margin-top:6px;">
                         ${switchBtn}
@@ -6123,6 +6119,7 @@ const customerDisplay = o.customerName
                     <div class="text-muted" style="font-size:0.9rem; border-top:1px solid rgba(0,212,255,0.15); padding-top:8px;">
                         ${o.items.map(i => `${i.qty}x ${i.name}`).join(', ')}
                     </div>
+                    ${isDelivery && window.JTDelivery && JTDelivery.where ? JTDelivery.where(o) : ''}
                     
                     ${buttonRow}
                 </div>
@@ -6216,6 +6213,8 @@ const customerDisplay = o.customerName
                                 <span class="text-muted" style="font-size:0.75rem; margin-left:5px;">📅 ${timeStr}</span>
                             </div>
                             <div style="margin-top:4px;">${kotBadgeHtml}</div>
+                            ${o.dPay === 'cod' ? '<div style="margin-top:6px; font-size:0.75rem; font-weight:800; color:var(--warning);">💵 COD CONFIRMED · cash pending</div>' : ''}
+                            ${deliveryLine(o)}
                         </div>
                         <div style="text-align:right;">
                             <strong style="font-size:1.2rem; display:block;">₹${o.total}</strong>
@@ -6231,9 +6230,12 @@ const customerDisplay = o.customerName
     <button class="btn btn-secondary" style="background:#444;" onclick="printKOTDirect('${o.id}')">🖨️ KOT</button>
     
     ${editBtn}
-    <button class="btn btn-success w-full" onclick="openPaymentModal('${o.id}', ${o.total}, '${o.phone}')">✅ Bill</button>
+    ${o.orderType === 'delivery' && o.dStage === 'delivered' && o.codCollected
+        ? `<button class="btn btn-success w-full" onclick="takeDeliveryCash('${o.id}')">💵 Cash received</button>`
+        : `<button class="btn btn-success w-full" onclick="openPaymentModal('${o.id}', ${o.total}, '${o.phone}')">✅ Bill</button>`}
 </div>
                     <div class="flex gap-2" style="margin-top:8px;">
+                        <button class="btn btn-sm w-full" style="background:#25D366; color:#000; border:none; font-size:0.72rem;" onclick="sendDeliveryQR('${o.phone}', ${o.total}, '${(o.customerName || '').replace(/['"\\<>]/g, ' ')}')">📤 Send QR</button>
                         <button class="btn btn-sm w-full" style="background:#25D366; color:#000; border:none; font-size:0.72rem;" onclick="sendUnpaidBill('${o.phone}', '${o.id}', 'whatsapp')">📄 WA Bill (unpaid)</button>
                         <button class="btn btn-secondary btn-sm w-full" style="font-size:0.72rem;" onclick="sendUnpaidBill('${o.phone}', '${o.id}', 'sms')">💬 SMS</button>
                     </div>
@@ -6328,6 +6330,7 @@ function printKOT(orderId) {
                             <span class="order-status status-completed" style="font-size:0.65rem;">COMPLETED</span>
                             ${typeBadge}
                             <span class="text-muted" style="font-size:0.75rem; margin-left:5px;">📅 ${timeStr}</span>
+                            ${deliveryLine(o)}
                         </div>
                         <div style="text-align:right;">
                             <strong style="font-size:1.2rem; display:block;">₹${o.total}</strong>
@@ -6480,6 +6483,35 @@ function printKOT(orderId) {
             closeDetailsModal();
         }
 
+        // One tap on Accept: the order joins the kitchen queue and leaves Incoming.
+        const _accepting = new Set();
+        async function acceptRequest(id, checked) {
+            if (_accepting.has(id)) return;
+            const o = (STATE.orders || []).find(x => x.id === id);
+            // on hold for a location: staff have looked at it on WhatsApp and can put the right one on the order now
+            if (!checked && o && window.JTDelivery && JTDelivery.onHold && JTDelivery.onHold(o)) return JTDelivery.typeLoc(o, () => acceptRequest(id, true));
+            const risk = !checked && o && window.JTDelivery && JTDelivery.risk ? JTDelivery.risk(o) : '';   // too far, no pin, or still on hold
+            if (risk && !confirm(risk + '\n\nAccept anyway?')) return;
+            _accepting.add(id);
+            try {
+                await updateOrderStatus(id, 'pending');
+                showToast(o && o.orderType === 'delivery' ? '✅ Accepted. Now in the 🛵 Delivery tab: send QR, Paid or COD' : '✅ Accepted. Now in ⏳ Current orders');
+            } catch (e) { showToast('Could not accept: ' + (e.message || e), 'error'); }
+            finally { _accepting.delete(id); }
+        }
+        // What the delivery boy has done, shown on the POS cards by itself
+        function deliveryLine(o) {
+            if (o.orderType !== 'delivery' || !['out', 'delivered'].includes(o.dStage)) return '';
+            const t = v => v ? new Date(v).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '', done = o.dStage === 'delivered', at = t(done ? (o.deliveredAt || (o.dStageAt || {}).delivered) : (o.pickedAt || (o.dStageAt || {}).out));
+            return `<div style="margin-top:6px; padding:6px 10px; border-radius:8px; font-size:0.8rem; font-weight:700; background:${done ? 'rgba(0,229,160,0.16)' : 'rgba(255,149,0,0.16)'}; color:${done ? 'var(--success)' : '#FF9500'};">${done ? '📦 DELIVERED' : '🛵 ON THE WAY'}${at ? ' · ' + at : ''}${o.riderName ? ' · ' + o.riderName : ''}${done && o.codCollected && o.status === 'pending' ? ` · has ₹${o.total} cash` : ''}</div>`;
+        }
+        // The delivery boy is back with the cash: billing opens with Cash and the full amount filled in
+        async function takeDeliveryCash(id) {
+            const o = (STATE.orders || []).find(x => x.id === id); if (!o) return;
+            await openPaymentModal(id, o.total, o.phone);
+            document.getElementById('cashGiven').value = PAYMENT_DATA.total;
+            updatePaymentCalc();
+        }
         async function updateOrderStatus(id, status) {
             const { doc, updateDoc, getDoc } = window.firebaseModules;
             const orderRef = doc(window.db, 'orders', id);

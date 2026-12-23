@@ -121,6 +121,8 @@
     <div class="nav"><button class="on" data-tab="home"><i>🏠</i>Home</button><button data-tab="orders"><i>🧾</i>Orders</button><button data-tab="rewards"><i>🎁</i>Rewards</button><button data-tab="profile"><i>👤</i>Profile</button></div>
     <div class="sheet" data-s="cart"><div class="in"></div></div>
     <div class="sheet" data-s="loc"><div class="in"><h3>Choose delivery location <button class="x" data-close>✕</button></h3>
+      <div class="lsr"><span>🔍</span><input class="lq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search area, road, station, school…" aria-label="Search a delivery location"><button class="lqx" type="button" aria-label="Clear" hidden>✕</button></div>
+      <div class="lres" role="listbox" hidden></div>
       <button class="cta ghost" data-act="gps" style="margin:0 0 10px">◎ Use my current location</button>
       <div id="cv2map"></div><p class="note">Drag the pin or tap on the map to the exact spot.</p>
       <div class="box"><b class="lAddr">—</b><div class="note lDist"></div></div>
@@ -166,7 +168,14 @@
     else if (a === 'logout') { stop(); window.logout && logout(); }
     else if (a === 'type') { window.setCustOrderType(t.dataset.v); openCart(); }
     else if (a === 'place') place();
-    else if (a === 'update') window.updateCustomerOrder().then(() => { closeSheets(); tab('orders'); });
+    else if (a === 'update') {
+      if ((STATE.custOrderType || 'dine-in') === 'delivery') {   // the outlet checks the distance before accepting, so an edited order carries the pin too
+        const L = loc(), o = outletLL(); if (!L) { toast('Please set your delivery location'); return openLoc(); }
+        if (o && km(o, [L.lat, L.lng]) > radiusKm()) return toast(`Sorry, we deliver within ${radiusKm()} km only. Please call the outlet.`);
+        STATE.custDeliveryLoc = L;
+      } else STATE.custDeliveryLoc = null;
+      window.updateCustomerOrder().then(() => { closeSheets(); tab('orders'); });
+    }
     else if (a === 'cancelEdit') { window.cancelCustEdit(); closeSheets(); }
     else if (a === 'banner') { const b = (cv.app.banners || [])[+t.dataset.i]; if (b && b.cat) { cv.cat = b.cat; renderCats(); renderList(); $('#cv2 .menuT').scrollIntoView({ behavior: 'smooth' }); } else if (b && b.itemId) openItem(b.itemId); }
   }
@@ -369,7 +378,7 @@
   }
   async function openLoc() {
     $('#cv2 [data-s=loc]').classList.add('on');
-    const L0 = loc(); $('#cv2 .lHouse').value = (L0 && L0.house) || '';
+    const L0 = loc(); $('#cv2 .lHouse').value = (L0 && L0.house) || ''; $('#cv2 .lq').value = ''; $('#cv2 .lqx').hidden = true; showRes(''); lqN++;
     try { await loadLeaflet(); } catch (e) { $('#cv2 .lAddr').textContent = 'Map could not load — check internet'; return; }
     const o = outletLL() || [22.6626, 88.4086], start = L0 ? [L0.lat, L0.lng] : o;
     if (!cv.map) {
@@ -385,6 +394,44 @@
     pinMoved(L0 && L0.addr);
     if (!L0) gps(true);
   }
+  // ── Search a place (for someone else's address, or when GPS is off). Free OpenStreetMap search, only around the outlet:
+  // areas, roads, stations, schools. It rarely knows house numbers, so the pin is moved to the house afterwards. ──
+  const LOCAL = [['Nimta', 'Nimta Battala', 22.66259, 88.40855], ['নিমতা', 'Nimta Battala', 22.66259, 88.40855], ['Birati', 'near the Birati outlet', 22.66258, 88.43201], ['বিরাটি', 'near the Birati outlet', 22.66258, 88.43201]];
+  let lqN = 0, lqT = 0;
+  function pinText(t) { t = decodeURIComponent(t); const m = t.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/) || t.match(/[?&](?:q|query|ll|destination)=(-?\d{1,2}\.\d+)[, +]+(-?\d{1,3}\.\d+)/) || t.match(/^\s*(-?\d{1,2}\.\d{3,})[,\s]+(-?\d{1,3}\.\d{3,})\s*$/); return m && [+m[1], +m[2]]; }
+  async function findPlaces(q) {
+    const o = outletLL() || [22.6626, 88.4086], w = Math.max(8, radiusKm() + 4) / 111, box = [o[1] - w * 1.08, o[0] - w, o[1] + w * 1.08, o[0] + w], low = q.toLowerCase(), out = [];
+    const add = (n, sub, la, ln, own) => { if (!n || out.some(x => x.n.toLowerCase() === n.toLowerCase() && km(x.at, [la, ln]) < .35)) return; const d = km(o, [la, ln]); out.push({ n, sub, at: [la, ln], d, k: (own ? -6 : 0) + (n.toLowerCase().startsWith(low) ? -3 : 0) + d / 4 + (d > radiusKm() ? 4 : 0) }); };
+    LOCAL.filter(x => q.length > 2 && x[0].toLowerCase().startsWith(low)).forEach(x => add(x[0], x[1], x[2], x[3], true));
+    const get = u => { const a = new AbortController(), t = setTimeout(() => a.abort(), 7000); return fetch(u, { signal: a.signal, headers: { 'Accept-Language': 'en' } }).then(r => r.ok ? r.json() : null).finally(() => clearTimeout(t)); };
+    const latin = /^[\x00-\x7f]*$/.test(q); let ok = false;
+    if (latin) try { const j = await get(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${o[0]}&lon=${o[1]}&limit=12&bbox=${box.map(x => x.toFixed(4)).join(',')}`); if (j) { ok = true; (j.features || []).forEach(f => { const p = f.properties, c = f.geometry.coordinates, nm = p.name || p.street; add(nm, [p.street !== nm && p.street, p.district || p.locality, p.city].filter((x, i, a) => x && x !== nm && a.indexOf(x) === i).slice(0, 2).join(', '), c[1], c[0]); }); } } catch (e) { }
+    if (out.length < 2) try { const j = await get(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=in&bounded=1&viewbox=${[box[0], box[3], box[2], box[1]].map(x => x.toFixed(4)).join(',')}&q=${encodeURIComponent(q)}`); if (j) { ok = true; j.forEach(x => { const a = x.display_name.split(', '); add(a[0], a.slice(1, 3).join(', '), +x.lat, +x.lon); }); } } catch (e) { }
+    if (!ok && !out.length) throw new Error('offline');
+    return out.sort((a, b) => a.k - b.k).slice(0, 7);
+  }
+  const showRes = h => { const b = $('#cv2 .lres'); b.innerHTML = h; b.hidden = !h; };
+  function searchLoc(now) {
+    const i = $('#cv2 .lq'), q = i.value.trim(), n = ++lqN; $('#cv2 .lqx').hidden = !i.value; clearTimeout(lqT);
+    const at = q && pinText(q); if (at) { goTo(at, 'Pinned location'); return; }
+    if (q.length < 3) return showRes('');
+    lqT = setTimeout(async () => {
+      showRes('<p class="note">Searching…</p>');
+      try { const L = await findPlaces(q); if (n !== lqN) return; cv.lres = L;
+        showRes(L.length ? L.map((x, k) => `<button type="button" role="option" data-lr="${k}"><b>${esc(x.n)}</b><span>${esc(x.sub || '')}</span><em class="${x.d > radiusKm() ? 'no' : ''}">${x.d.toFixed(1)} km${x.d > radiusKm() ? '<br>too far' : ''}</em></button>`).join('') : '<p class="note">Nothing found nearby. Try the area, a main road, a station or a school close to the house, then move the pin.</p>');
+      } catch (e) { if (n === lqN) showRes('<p class="note">Search is not working right now. Please move the pin on the map.</p>'); }
+    }, now ? 0 : 550);
+  }
+  function goTo(at, label) {
+    lqN++; clearTimeout(lqT); showRes(''); const i = $('#cv2 .lq'); i.blur(); if (label) i.value = label; $('#cv2 .lqx').hidden = !i.value;
+    if (!cv.pin) return toast('The map is still loading'); cv.pin.setLatLng(at); cv.map.setView(at, 17); pinMoved(); $('#cv2 #cv2map').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('Now move the pin to the exact house');
+  }
+  function wireSearch() {
+    const i = $('#cv2 .lq'); i.addEventListener('input', () => searchLoc()); i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchLoc(true); } });
+    $('#cv2 .lqx').addEventListener('click', () => { i.value = ''; searchLoc(); i.focus(); });
+    $('#cv2 .lres').addEventListener('click', e => { const b = e.target.closest('[data-lr]'), x = b && (cv.lres || [])[+b.dataset.lr]; if (x) goTo(x.at, x.n); });
+  }
+
   function gps(quiet) {
     if (!navigator.geolocation) return quiet || toast('Location not available on this phone');
     navigator.geolocation.getCurrentPosition(p => { const ll = [p.coords.latitude, p.coords.longitude]; if (cv.pin) { cv.pin.setLatLng(ll); cv.map.setView(ll, 17); pinMoved(); } },
@@ -445,7 +492,8 @@
     if (!list.length) { box.innerHTML = `<div class="oEmpty"><div>${cv.of === 'active' ? '🛵' : '🧾'}</div><b>${cv.of === 'active' ? 'No ongoing orders' : 'No past orders yet'}</b><button class="cta ghost" data-tab="home">Order something</button></div>`; return; }
     const menu = items();
     box.innerHTML = list.map(o => {
-      const del = o.orderType === 'delivery', st = (del && dEff(o) && DST[dEff(o)] && o.status !== 'cancelled') ? DST[dEff(o)] : (!del && o.status === 'pending' && kotOn(o)) ? (o.kotStatus === 'completed' ? ['🍽️', 'Ready', 'st-done'] : ['👨‍🍳', 'Preparing', 'st-prep']) : (ST[o.status] || ['•', o.status || '', 'st-prep']);
+      const del = o.orderType === 'delivery', st = (del && dEff(o) && DST[dEff(o)] && o.status !== 'cancelled') ? DST[dEff(o)].slice() : (o.status === 'pending' && !kotOn(o)) ? ['✅', 'Accepted by the outlet', 'st-prep'] : (!del && o.status === 'pending' && kotOn(o)) ? (o.kotStatus === 'completed' ? ['🍽️', 'Ready', 'st-done'] : ['👨‍🍳', 'Preparing', 'st-prep']) : (ST[o.status] || ['•', o.status || '', 'st-prep']).slice();
+      const needLoc = del && o.status === 'requested' && o.locAskedAt && !(o.locSharedAt > o.locAskedAt); if (needLoc) st.splice(0, 3, '📍', 'Please send your current location', 'st-req');   // on hold
       const its = o.items || [], thumbs = its.slice(0, 3).map(i => { const m = menu.find(x => x.id === i.id) || i, u = pics(m)[0]; return `<span class="ot" style="${u ? `background-image:url('${esc(img(u, 120))}')` : `background:${bgOf(i.name)}`}">${u ? '' : emo(i.category || m.category)}</span>`; }).join('');
       const steps = del ? ['Placed', 'Confirmed', 'Preparing', 'On the way', 'Delivered'] : ['Sent', 'Preparing', 'Served'];
       const lvl = del ? (dEff(o) ? ({ confirmed: 1, preparing: 2, out: 3, delivered: 4 })[dEff(o)] : (o.status === 'requested' ? 0 : 1))
@@ -453,8 +501,9 @@
       const eta = (del && o.etaAt && isActive(o)) ? `<div class="eta">⏱ Arriving by <b>${new Date(o.etaAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</b> <span>(~${o.etaMin} min)</span></div>` : '';
       const track = isActive(o) ? `<div class="trk">${steps.map((x, k) => `<span class="${k <= lvl ? 'on' : ''}"><i></i>${x}</span>`).join('')}</div>${eta}` : '';
       const btns = [];
+      if (needLoc) btns.push(`<button class="wa" style="flex:1 1 100%" onclick="window.open('https://wa.me/91${String(S().phone || '').replace(/\D/g, '').slice(-10)}','_blank')">💬 Send current location on WhatsApp</button>`);
       if (o.status === 'requested') btns.push(`<button data-edit="${o.id}">✏️ Edit order</button>`);
-      if (del && isActive(o) && dEff(o) !== 'out') btns.push(`<button class="wa" data-resend="${o.id}">📍 Send location on WhatsApp</button>`);
+      if (del && !needLoc && isActive(o) && dEff(o) !== 'out') btns.push(`<button class="wa" data-resend="${o.id}">📍 Send location on WhatsApp</button>`);
       if (!isActive(o)) btns.push(`<button data-again="${o.id}">↻ Order again</button>`);
       return `<div class="oc"><div class="oh"><div class="ots">${thumbs}</div><div class="om"><b>${del ? '🛵 Home delivery' : '🍽️ Dine-in / Takeaway'}</b><span>${when(o)}</span></div><div class="oamt">₹${o.total}</div></div>
         <div class="ost ${st[2]}">${st[0]} ${st[1]}</div>${track}
@@ -505,7 +554,7 @@
     loadAI();
     if (!document.getElementById('cv2')) {
       if (!document.getElementById('cv2font')) { const f = document.createElement('link'); f.id = 'cv2font'; f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap'; document.head.appendChild(f); }
-      shell();
+      shell(); wireSearch();
       // The existing customer screens keep working underneath; we only listen to their re-render hooks.
       const oMenu = window.renderCustomerMenu; window.renderCustomerMenu = function () { try { oMenu.apply(this, arguments); } finally { renderAll(); } };
       const oTab = window.switchCustTab; window.switchCustTab = function (t) { oTab.apply(this, arguments); if (cv.started) { if (t === 'menu') { tab('home'); if (STATE.custEditingOrderId) openCart(); } else if (t === 'history') tab('orders'); } };

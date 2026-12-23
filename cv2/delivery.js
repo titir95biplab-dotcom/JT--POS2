@@ -19,7 +19,7 @@
   const S = () => (typeof STATE !== 'undefined' && STATE.storeSettings) || {};
   const store = () => String(S().name || 'Juice Therapy').replace(/\s+/g, ' ').trim();
   const tm = ms => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-  const D = { orders: [], boxes: new Set(), unsubAdmin: null, riders: [] };
+  const D = { orders: [], boxes: new Set(), unsubAdmin: null, riders: [], pins: {}, radius: 5 };
   // A stage message counts as sent when the WhatsApp button for it was used (dMsg.<stage>), or when the stage was
   // tapped here (go/askEta always open WhatsApp) — but not when a delivery boy set it from his panel (dStageBy.<stage>).
   const sent = (o, s) => !!((o.dMsg && o.dMsg[s]) || (o.dStageAt && o.dStageAt[s] && !(o.dStageBy && o.dStageBy[s])));
@@ -47,7 +47,17 @@
 .jtd-b button{border:0;border-radius:10px;padding:9px 6px;font-weight:800;font-size:.78rem;cursor:pointer;background:#1c3a5e;color:#e5e7eb}
 .jtd-b button.next{background:#00e5a0;color:#062014;grid-column:1/-1;font-size:.86rem;padding:11px}
 .jtd-b button.wa{background:#25D366;color:#03210f}
+.jtd-b button.paid{background:#00e5a0;color:#062014}.jtd-b button.cod{background:#ffd166;color:#2a1a00}.jtd-b button.no{background:#3a1d2a;color:#ff8fa3}
 .jtd-b button.grp{background:#ffb703;color:#2a1a00;grid-column:1/-1}
+.jtw{margin-top:10px;padding:11px 12px;border-radius:12px;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.4);color:#e5e7eb;font-size:.82rem}
+.jtw .k{display:flex;align-items:center;gap:12px}.jtw .k b{font-size:1.75rem;line-height:1;color:#00e5a0;white-space:nowrap}.jtw .k span{line-height:1.35;font-weight:700}
+.jtw .o{margin-top:7px;color:#9fb0c8}.jtw .o.near{color:#ffd166;font-weight:700}.jtw .ad{margin-top:7px}
+.jtw a{display:block;margin-top:9px;text-align:center;text-decoration:none;font-weight:800;border-radius:9px;padding:9px;background:#1c3a5e;color:#fff}.jtw small{display:block;margin-top:6px;color:#9fb0c8;font-size:.7rem}
+.jtw .lb,.jtd-b .lb{display:flex;gap:7px;margin-top:9px}.jtd-b .lb{grid-column:1/-1;margin:0}.jtw .lb button{border:0;border-radius:9px;padding:10px 8px;font-weight:800;font-size:.8rem;cursor:pointer;background:rgba(255,255,255,.12);color:#e5e7eb}.jtw .lb button:first-child,.jtd-b .lb button:first-child{flex:1}.jtw .lb button.hot,.jtd-b .lb button.hot{background:#ffb703;color:#2a1a00}
+.jtw .ln{margin:0 0 9px;padding:7px 10px;border-radius:9px;background:rgba(255,209,102,.18);color:#ffd166;font-weight:800;font-size:.8rem}.jtw .ln.ok{background:rgba(0,229,160,.18);color:#00e5a0}.jtw.no .ln{margin:9px 0 0}
+.jtw.out{background:rgba(255,77,109,.12);border-color:rgba(255,77,109,.55)}.jtw.out .k b{color:#ff8fa3}
+.jtw.no{background:rgba(255,209,102,.12);border-color:rgba(255,209,102,.5)}.jtw.no b{display:block;color:#ffd166;font-size:.95rem}
+.jtd-pop .km{display:block;margin-top:7px;padding:7px 10px;border-radius:9px;background:#e7f8ef;color:#0f6b3c;font-weight:800;font-size:.88rem;text-decoration:none}.jtd-pop .km.out{background:#ffe8ec;color:#b3203c}.jtd-pop .km.no{background:#fff4d9;color:#7a4b00}.jtd-pop .km i{font-style:normal;font-weight:600;font-size:.76rem;display:block;opacity:.85}
 .jtd-m{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
 .jtd-m .in{background:#0d1b2e;border:1px solid rgba(0,212,255,.3);border-radius:16px;padding:16px;max-width:380px;width:100%;color:#e5e7eb}
 .jtd-m h3{margin:0 0 4px}.jtd-m p{margin:0 0 12px;color:#9fb0c8;font-size:.85rem}
@@ -61,6 +71,7 @@
 .jtd-pop.urgent{border-left-color:#ff3b30;animation:jtdIn .25s ease-out,jtdPulse 1.4s ease-in-out infinite}
 .jtd-pop .i{font-size:26px;line-height:1}.jtd-pop .t{flex:1;min-width:0}.jtd-pop b{display:block;font-size:.95rem}.jtd-pop small{display:block;color:#6b5b73;font-size:.78rem;margin-top:2px}
 .jtd-pop .a{display:flex;gap:8px;margin-top:10px}.jtd-pop .a button{flex:1;border:0;border-radius:10px;padding:10px 8px;font-weight:800;font-size:.82rem;cursor:pointer}
+.jtd-pop .a.p3{display:grid;grid-template-columns:repeat(3,1fr)}.jtd-pop .p3 .ok{grid-column:1/-1}.jtd-pop .qr{background:#25d366;color:#03210f}.jtd-pop .pd{background:#1f9d55;color:#fff}.jtd-pop .cd{background:#ffb703;color:#2a1a00}
 .jtd-pop .do{background:#34194f;color:#fff}.jtd-pop .ok{background:#f1e7f6;color:#34194f}
 .jtd-more{pointer-events:auto;align-self:center;background:#34194f;color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:.78rem}
 @keyframes jtdIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
@@ -69,7 +80,10 @@
     document.head.appendChild(st);
   }
 
-  const isDelivery = o => o.orderType === 'delivery' && o.status !== 'cancelled';
+  // A customer's request waits in the POS Incoming tab; it shows here only after it is accepted.
+  const isDelivery = o => o.orderType === 'delivery' && !['cancelled', 'rejected', 'requested'].includes(o.status);
+  // accepted, but nobody has said yet how it will be paid
+  const payOpen = o => o.orderType === 'delivery' && o.status === 'pending' && !o.dPay && !o.dStage;
   const openOnes = list => list.filter(o => isDelivery(o) && eff(o) !== 'delivered');
 
   // WhatsApp texts use only "basic" symbols (✅ ⏱ ♨ ➤ ✔ ☎ ❤ ☺): 4-byte emoji like 🛵 📦 😋 turn into "?" when
@@ -78,7 +92,7 @@
     const name = (o.customerName || '').trim().split(' ')[0] || 'there';
     const items = (o.items || []).map(i => `${i.qty} x ${i.name}`).join('\n');
     const by = o.etaAt ? tm(o.etaAt) : '';
-    const paid = o.status === 'completed' ? 'Payment received ✅' : `Amount to pay: ₹${o.total}`;
+    const paid = o.status === 'completed' ? 'Payment received ✅' : o.dPay === 'cod' ? `Cash on delivery: ₹${o.total}` : `Amount to pay: ₹${o.total}`;
     if (stage === 'confirmed') return `✅ *Order confirmed* — ${store()}\n\nHi ${name}, your order is confirmed!\n⏱ Delivery time: *about ${eta} minutes* (by ${tm(Date.now() + eta * 60000)})\n\n${items}\n\n${paid}\nThank you for ordering! ❤`;
     if (stage === 'preparing') return `♨ *Your food is being prepared* — ${store()}\n\nHi ${name}, we have started preparing your order${by ? `.\nExpected delivery by *${by}*` : ''}.\n\nWe will message you when it leaves the outlet.`;
     if (stage === 'out') return `➤ *Out for delivery* — ${store()}\n\nHi ${name}, your order is on the way and will reach you shortly${by ? ` (by about ${by})` : ''}.\n${paid}\nPlease keep your phone reachable. ☎`;
@@ -128,6 +142,94 @@
     renderAll();
   }
 
+  // ── How far is the customer? Staff look at this BEFORE accepting. Same sum as the customer app (straight line). ──
+  const SHOPS = [{ id: 'pos-majherhati', name: 'Nimta', at: [22.66259288943178, 88.40855189654023] }, { id: 'jt-s-pos', name: 'Birati', at: [22.66258, 88.43201] }];
+  function here() {
+    const q = S(), at = (typeof q.outletLat === 'number' && typeof q.outletLng === 'number') ? [q.outletLat, q.outletLng] : (typeof OUTLET_SHOP_LAT !== 'undefined' ? [OUTLET_SHOP_LAT, OUTLET_SHOP_LNG] : null);
+    let pid = ''; try { pid = window.db.app.options.projectId; } catch (e) { }
+    const me = SHOPS.find(x => x.id === pid) || (at && SHOPS.slice().sort((a, b) => km(a.at, at) - km(b.at, at))[0]) || SHOPS[0];
+    return { name: me.name, at: at || me.at, other: SHOPS.find(x => x !== me) };
+  }
+  function km(a, b) { const t = x => x * Math.PI / 180, h = Math.sin(t(b[0] - a[0]) / 2) ** 2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(t(b[1] - a[1]) / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(h)); }
+  const good = l => l && typeof l.lat === 'number' && typeof l.lng === 'number';
+  // the pin on the order; if it is missing, the pin this customer saved last (read once)
+  function pinOf(o) {
+    if (good(o.deliveryLoc)) return o.deliveryLoc;
+    const ph = String(o.phone || ''); if (o.orderSource !== 'customer' || !ph) return null;
+    if (ph in D.pins) return D.pins[ph];
+    D.pins[ph] = null;
+    (async () => { try { const { doc, getDoc } = window.firebaseModules, c = await getDoc(doc(window.db, 'customers', ph)), l = c.exists() && c.data().lastDeliveryLoc; if (good(l)) { D.pins[ph] = l; redraw(); } } catch (e) { } })();
+    return null;
+  }
+  function redraw() {
+    renderAll(); R.sig = ''; checkReminders();
+    if (typeof renderIncoming === 'function' && typeof STATE !== 'undefined' && STATE.role === 'staff') renderIncoming((STATE.orders || []).filter(o => o.status === 'requested'));
+  }
+  function far(o) {
+    const l = pinOf(o); if (!l) return null;
+    const h = here(), to = [l.lat, l.lng], d = km(h.at, to), d2 = km(h.other.at, to);
+    return { l, d, d2, name: h.name, other: h.other.name, out: d > D.radius, nearOther: d2 < d - .3, route: `https://www.google.com/maps/dir/?api=1&origin=${h.at[0]},${h.at[1]}&destination=${l.lat},${l.lng}` };
+  }
+  // ── Hold & ask for location: the customer sends the current location in the WhatsApp chat, staff look at it and accept ──
+  // locAskedAt = asked (the request is on hold), locSharedAt = staff put the right location on the order
+  const gotLoc = o => !!(o.locAskedAt && o.locSharedAt > o.locAskedAt), onHold = o => o.status === 'requested' && !!o.locAskedAt && !gotLoc(o);
+  async function askLoc(o) {
+    const name = (o.customerName || '').trim().split(' ')[0] || 'there', f = far(o), wait = o.status === 'requested';
+openWA(o.phone, `➤ *Current location needed* — ${store()}\n\nHi ${name}, আপনার ₹${o.total} টাকার অর্ডারটা আমরা পেয়েছি, ধন্যবাদ।\n${f && f.out ? `আপনার লোকেশনটা ঠিকমতো আসেনি, আউটলেট থেকে ${f.d.toFixed(1)} km দূরে দেখাচ্ছে।` : 'ডেলিভারির জন্য আপনার সঠিক লোকেশনটা দরকার।'}\n\n*দয়া করে এই চ্যাটেই আপনার current location পাঠান:*\nAttach > Location > Send your current location\n(live location নয়)\n\n${wait ? 'লোকেশনটা দেখে নিয়েই আমরা অর্ডারটা কনফার্ম করব।' : 'ডেলিভারির লোক এই লোকেশনেই যাবেন।'}\n\nPlease share your *current location* here on WhatsApp${wait ? '. We will confirm your order right after checking it.' : ' for the delivery.'}`);
+    snooze(o.id + ':req', 60000); R.sig = ''; if (wait && typeof stopDeliveryAlarm === 'function') stopDeliveryAlarm();
+    try { const { doc, updateDoc } = window.firebaseModules, at = Date.now(); await updateDoc(doc(window.db, 'orders', o.id), { locAskedAt: at }); o.locAskedAt = at; } catch (e) { }
+    if (window.showToast) showToast(wait ? '⏸ On hold. Check the location in WhatsApp, then come back and Accept' : 'Location asked on WhatsApp'); redraw();
+  }
+  // a location that came in the chat: a Google Maps link with numbers in it, or "22.66, 88.41"
+  function readPin(t) {
+    t = decodeURIComponent(String(t || '').trim()); const m = t.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/) || t.match(/[?&](?:q|query|ll|destination|daddr)=(-?\d{1,2}\.\d+)[, +]+(-?\d{1,3}\.\d+)/) || t.match(/(-?\d{1,2}\.\d{3,})[,\s]+(-?\d{1,3}\.\d{3,})/);
+    return m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180 ? [+m[1], +m[2]] : null;
+  }
+  function typeLoc(o, accept) {   // accept: called from the Accept button of an order on hold
+    css(); const m = document.createElement('div'); m.className = 'jtd-m';
+    m.innerHTML = `<div class="in"><h3>${accept ? '✅ Accept · right location?' : '✏️ Enter the location'}</h3><p>${esc(o.customerName || o.phone)} · ₹${o.total}<br>${accept ? 'Paste the location he sent on WhatsApp, so the delivery boy\'s map is right too. Or accept without it and forward the location to the delivery group.' : 'Paste the Google Maps link from the chat, or the numbers (22.66, 88.41).'}</p><input class="pl" placeholder="Maps link or lat, lng"><input class="ho" placeholder="House, flat, landmark" value="${esc((o.deliveryLoc || {}).house || '')}"><p class="res" style="font-weight:800;min-height:1.2em"></p><div class="row"><button class="x" style="background:#24405f;color:#fff">Cancel</button>${accept ? '<button class="as" style="background:#ffd166;color:#2a1a00">Accept without it</button>' : ''}<button class="ok" disabled style="background:#00e5a0;color:#062014">${accept ? 'Save & accept' : 'Save'}</button></div></div>`;
+    document.body.appendChild(m); const inp = m.querySelector('.pl'), res = m.querySelector('.res'), ok = m.querySelector('.ok'); let P = null;
+    inp.oninput = () => { P = readPin(inp.value); ok.disabled = !P; const h = here(); res.style.color = P ? (km(h.at, P) > D.radius ? '#ff8fa3' : '#00e5a0') : '#ffd166'; res.textContent = P ? `${km(h.at, P).toFixed(1)} km from ${h.name} outlet` : !inp.value.trim() ? '' : /goo\.gl/.test(inp.value) ? 'Short links cannot be read here. Open it in Maps, press on the pin and copy the numbers.' : 'No location found in this text'; };
+    m.querySelector('.x').onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); }; if (accept) m.querySelector('.as').onclick = () => { m.remove(); accept(); };
+    ok.onclick = async () => { ok.disabled = true; try { const { doc, updateDoc } = window.firebaseModules, u = { deliveryLoc: { lat: +P[0].toFixed(6), lng: +P[1].toFixed(6), addr: (o.deliveryLoc && o.deliveryLoc.lat === P[0] && o.deliveryLoc.addr) || '', house: m.querySelector('.ho').value.trim() }, locSharedAt: Date.now(), locAskedAt: o.locAskedAt || Date.now() - 1 }; await updateDoc(doc(window.db, 'orders', o.id), u); Object.assign(o, u); m.remove(); redraw(); if (accept) accept(); } catch (e) { ok.disabled = false; res.textContent = 'Could not save: ' + e.message; } };
+    setTimeout(() => inp.focus(), 60);
+  }
+  // said once more when staff press Accept
+  function risk(o) {
+    if (o.orderType !== 'delivery') return ''; const f = far(o);
+    return !f ? 'This order has no location.\nUse "Hold & ask for location" to ask on WhatsApp.' : f.out ? `This customer is ${f.d.toFixed(1)} km away, outside the ${D.radius} km delivery area.\nUse "Hold & ask for location" if the location looks wrong.` : '';
+  }
+  const locBtns = (o, big) => `<div class="lb"><button class="${big ? 'hot' : ''}" data-jtdloc="ask" data-id="${o.id}">${o.status === 'requested' ? (o.locAskedAt ? '📍 Ask for location again' : '⏸ Hold & ask for location') : (o.locAskedAt ? '📍 Ask for location again' : '📍 Ask for location')}</button><button data-jtdloc="type" data-id="${o.id}">✏️ Enter</button></div>`;
+  const locNote = o => gotLoc(o) ? `<div class="ln ok">✅ Location corrected ${tm(o.locSharedAt)}</div>` : o.locAskedAt ? `<div class="ln">${o.status === 'requested' ? '⏸ ON HOLD · ' : ''}location asked ${tm(o.locAskedAt)}, check WhatsApp, then Accept</div>` : '';
+
+  function where(o) {
+    css(); const f = far(o);
+    if (!f) return '<div class="jtw no"><b>📍 No location sent</b><span>Ask the customer for it before accepting.</span>' + locNote(o) + locBtns(o, true) + '</div>';
+    return `<div class="jtw ${f.out ? 'out' : ''}">${locNote(o)}<div class="k"><b>${f.d.toFixed(1)} km</b><span>from ${esc(f.name)} outlet<br>${f.out ? `⚠ outside the ${D.radius} km delivery area` : `✅ inside the ${D.radius} km delivery area`}</span></div>
+      <div class="o ${f.nearOther ? 'near' : ''}">${f.d2.toFixed(1)} km from ${esc(f.other)} outlet${f.nearOther ? ' (nearer)' : ''}</div>
+      <div class="ad">📍 ${f.l.house ? esc(f.l.house) + ', ' : ''}${esc(f.l.addr || 'Pinned on the map')}</div>
+      <a href="${f.route}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🧭 See the road route in Maps</a><small>km here is a straight line; the road is a little longer</small>${locBtns(o, f.out)}</div>`;
+  }
+
+  // ── Payment choices for a delivery order: send the QR, take it as paid, or cash on delivery ──
+  // The billing itself is the POS's own (openPaymentModal / updateOrderStatus); these are only the buttons for it.
+  const unpaid = o => o.status === 'pending';
+  async function sendQR(o) {   // the order stays where it is; only the picture goes out
+    if (typeof sendDeliveryQR !== 'function') return;
+    sendDeliveryQR(String(o.phone || '').replace(/\D/g, '').slice(-10), o.total, (o.customerName || '').trim());
+    snooze(o.id + ':pay', 3 * 60000); R.sig = '';   // time to pay; then the popup asks again
+    try { const { doc, updateDoc } = window.firebaseModules; await updateDoc(doc(window.db, 'orders', o.id), { qrSentAt: Date.now() }); o.qrSentAt = Date.now(); } catch (e) { }
+    renderAll();
+  }
+  function payAct(id, what) {
+    const o = D.orders.find(x => x.id === id); if (!o) return;
+    if (what === 'qr') return sendQR(o);
+    if (what === 'paid') { snooze(id + ':pay', 2 * 60000); R.sig = ''; checkReminders(); return typeof openPaymentModal === 'function' && openPaymentModal(o.id, o.total, o.phone); }
+    if (what === 'cod') return askEta(o);
+    if (what === 'cash') return typeof takeDeliveryCash === 'function' && typeof STATE !== 'undefined' && STATE.role === 'staff' ? takeDeliveryCash(o.id) : openPaymentModal(o.id, o.total, o.phone);
+    if (what === 'no' && typeof deletePendingOrder === 'function') return deletePendingOrder(o.id);   // asks first, gives the stock back
+  }
+
   async function save(o, stage, extra) {
     const { doc, updateDoc } = window.firebaseModules;
     const at = Object.assign({}, o.dStageAt || {}, { [stage]: Date.now() });
@@ -151,7 +253,7 @@
     css();
     const m = document.createElement('div'); m.className = 'jtd-m';
     const cur = o.etaMin || 30;
-    m.innerHTML = `<div class="in"><h3>✅ Confirm delivery</h3><p>${esc(o.customerName || o.phone)} · ₹${o.total}<br>How long will the delivery take?</p>
+    m.innerHTML = `<div class="in"><h3>✅ Confirm delivery</h3><p>${esc(o.customerName || o.phone)} · ₹${o.total} · <b style="color:${o.status === 'completed' ? '#00e5a0' : '#ffd166'}">${o.status === 'completed' ? 'PAID' : 'CASH ON DELIVERY'}</b><br>How long will the delivery take?</p>
       <div class="jtd-chips">${[20, 30, 40, 45, 60, 90].map(v => `<button data-v="${v}" class="${v === cur ? 'on' : ''}">${v} min</button>`).join('')}</div>
       <input type="number" min="5" max="240" value="${cur}" placeholder="Minutes">
       <div class="row"><button class="x" style="background:#24405f;color:#fff">Cancel</button><button class="ok" style="background:#00e5a0;color:#062014">Save & WhatsApp</button></div></div>`;
@@ -164,9 +266,7 @@
       const eta = Math.max(5, Math.min(240, parseInt(inp.value) || 30));
       m.querySelector('.ok').disabled = true;
       try {
-        // A still-"requested" delivery is accepted as COD (same as the existing Accept (COD) button).
-        if (o.status === 'requested' && typeof updateOrderStatus === 'function') await updateOrderStatus(o.id, 'pending');
-        await save(o, 'confirmed', { etaMin: eta, etaAt: Date.now() + eta * 60000, dMsg: Object.assign({}, o.dMsg, { confirmed: Date.now() }) });
+        await save(o, 'confirmed', { etaMin: eta, etaAt: Date.now() + eta * 60000, dMsg: Object.assign({}, o.dMsg, { confirmed: Date.now() }), ...(o.status === 'pending' ? { dPay: 'cod' } : {}) });
         openWA(o.phone, msg(o, 'confirmed', eta));
         if (window.showToast) showToast(`Confirmed · ${eta} min — WhatsApp opened`);
       } catch (e) { if (window.showToast) showToast('Could not confirm: ' + e.message, 'error'); }
@@ -178,19 +278,23 @@
     const st = eff(o), k = IDX(st), next = STAGES[k + 1], byKot = st === 'preparing' && o.dStage !== 'preparing';
     const kotTag = o.kotStatus === 'completed' ? ' · 🍽️ FOOD READY (kitchen)' : (byKot ? ' · 🔥 started in kitchen' : '');
     const when = o.timestamp && o.timestamp.toDate ? o.timestamp.toDate().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
-    const loc = (o.deliveryLoc && o.deliveryLoc.lat) ? `<div class="jtd-loc">📍 <a href="https://maps.google.com/?q=${o.deliveryLoc.lat},${o.deliveryLoc.lng}" target="_blank">Open location</a>${o.deliveryLoc.house ? ' · ' + esc(o.deliveryLoc.house) : ''}</div>`
-      : `<div class="jtd-loc" style="color:#9fb0c8">${o.orderSource === 'customer' ? '📍 App order — pin will be added from the customer profile' : '📍 Manual order — share the location in the group yourself'}</div>`;
+    const f = far(o), loc = f ? `<div class="jtd-loc">📍 <b>${f.d.toFixed(1)} km</b> from ${esc(f.name)} · <a href="${f.route}" target="_blank" rel="noopener">Route in Maps</a>${f.l.house ? ' · ' + esc(f.l.house) : ''}${f.l.addr ? ', ' + esc(f.l.addr) : ''}</div>`
+      : `<div class="jtd-loc" style="color:#9fb0c8">${o.orderSource === 'customer' ? '📍 No location sent' : '📍 Phone order, no location yet'}${o.locAskedAt && !gotLoc(o) ? ` · asked ${tm(o.locAskedAt)}` : ''}</div>`;
     const rider = o.riderName ? `<div class="jtd-loc" style="color:#ffd166">🛵 ${st === 'delivered' ? 'Delivered' : 'Picked up'} by ${esc(o.riderName)}${o.pickedAt ? ' · ' + tm(o.pickedAt) : ''}${o.deliveredAt ? ' → ' + tm(o.deliveredAt) : ''}</div>` : '';
     const eta = (o.etaAt && k >= 0 && k < 3) ? `<div class="jtd-eta">⏱ ${o.etaMin} min · due by ${tm(o.etaAt)}${Date.now() > o.etaAt ? ' · LATE' : ''}</div>` : '';
     const steps = `<div class="jtd-st">${STAGES.map((s, i) => `<span class="${i <= k ? 'on' : ''}">${s[1]} ${s[2] === 'Confirm' ? 'Confirmed' : s[2]}</span>`).join('')}</div>`;
-    const btns = [];
-    if (next) btns.push(`<button class="next" data-jtd="${o.id}" data-st="${next[0]}">${next[1]} ${next[0] === 'confirmed' ? 'Confirm & set delivery time' : 'Mark ' + next[2]}</button>`);
+    const btns = [], ask = payOpen(o), back = st === 'delivered' && o.status === 'pending' && o.codCollected, B = (w, t, c) => `<button class="${c || ''}" data-jtdpay="${w}" data-id="${o.id}">${t}</button>`;
+    if (ask) btns.push(B('qr', o.qrSentAt ? '📤 Send QR again' : '📤 Send QR', 'wa'), B('paid', '✅ Paid', 'paid'), B('cod', '💵 COD', 'cod'), B('no', '✖ Cancel order', 'no'));
+    else if (next) btns.push(`<button class="next" data-jtd="${o.id}" data-st="${next[0]}">${next[1]} ${next[0] === 'confirmed' ? 'Confirm & set delivery time' : 'Mark ' + next[2]}</button>`);
     if (st === 'preparing' && !o.dStage) btns.push(`<button data-jtd="${o.id}" data-st="confirmed">⏱ Set delivery time</button>`);
     if (byKot) btns.push(`<button class="wa" data-jtd="${o.id}" data-st="preparing">💬 Send "Preparing" WhatsApp</button>`);
     else if (k >= 0) btns.push(`<button class="wa" data-jtdwa="${o.id}">💬 Resend WhatsApp</button>`);
     if (k === 0) btns.push(`<button data-jtd="${o.id}" data-st="confirmed">⏱ Change time</button>`);
-    if (o.status !== 'requested' && st !== 'delivered' && !o.riderPhone) btns.push(`<button class="grp" data-jtdgrp="${o.id}">📤 Send delivery details${o.dGroupSentAt ? ' ✓' : ''}</button>`);
-    return `<div class="jtd-card ${st === 'delivered' ? 'done' : ''}"><div class="jtd-h"><div><b>🛵 ${esc(o.customerName || o.phone)}</b><small>${esc(o.phone)} · ${when} · ${o.status === 'completed' ? 'PAID' : (o.status || '').toUpperCase()}${kotTag}</small></div><div class="jtd-amt">₹${o.total}</div></div>
+    if (back) btns.push(`<button class="next" data-jtdpay="cash" data-id="${o.id}">💵 Cash received ₹${o.total} · finish bill</button>`);
+    else if (o.status === 'pending' && !ask) btns.push(B('qr', o.qrSentAt ? '📤 Send QR again' : '📤 Send QR', 'wa'), B('paid', '✅ Take payment', 'paid'));   // COD order: he may still pay by QR
+    if ((!f || f.out || (o.locAskedAt && !gotLoc(o))) && st !== 'delivered' && !o.riderPhone) btns.push(locBtns(o, !f || f.out));
+    if (!ask && st !== 'delivered' && !o.riderPhone) btns.push(`<button class="grp" data-jtdgrp="${o.id}">📤 Send delivery details${o.dGroupSentAt ? ' ✓' : ''}</button>`);
+    return `<div class="jtd-card ${st === 'delivered' ? 'done' : ''}"><div class="jtd-h"><div><b>🛵 ${esc(o.customerName || o.phone)}</b><small>${esc(o.phone)} · ${when} · ${o.status === 'completed' ? 'PAID' : (o.status === 'pending' ? (ask ? 'ACCEPTED · choose payment' : back ? 'DELIVERED · cash with ' + esc(o.riderName || 'delivery boy') : 'COD CONFIRMED · cash pending') : (o.status || '').toUpperCase())}${o.qrSentAt && unpaid(o) ? ' · QR sent ' + tm(o.qrSentAt) : ''}${kotTag}</small></div><div class="jtd-amt">₹${o.total}</div></div>
       <div class="jtd-items">${(o.items || []).map(i => `${i.qty}× ${esc(i.name)}`).join(', ')}</div>${loc}${rider}${steps}${eta}<div class="jtd-b">${btns.join('')}</div></div>`;
   }
 
@@ -214,6 +318,7 @@
     D.ridersUnsub = onSnapshot(doc(window.db, 'settings', 'riders'), s => { D.riders = (s.exists() && s.data().list) || []; renderRiders(); checkReminders(); }, () => { });
     const both = async () => { if (!window.JTRider || !JTRider.otherBoys) return; const q = await JTRider.otherBoys(); D.boys2 = q.list; D.boys2At = q.name; renderRiders(); checkReminders(); };   // the two outlets share their delivery boys
     both(); setInterval(both, 10 * 60000);
+    onSnapshot(doc(window.db, 'settings', 'customerApp'), s => { const v = s.exists() && Number(s.data().deliveryRadiusKm); D.radius = v > 0 ? v : 5; }, () => { });   // the same area the customer app allows
   }
   // everyone who can pick up here: this outlet's list + the other outlet's, unless he is switched Off here
   const boysHere = () => { const a = D.riders || [], off = new Set(a.filter(r => r.active === false).map(r => r.phone)), on = a.filter(r => r.active !== false), has = new Set(on.map(r => r.phone)); return on.concat((D.boys2 || []).filter(r => r.active !== false && !off.has(r.phone) && !has.has(r.phone))); };
@@ -266,12 +371,24 @@
     for (const o of D.orders) {
       if (o.status === 'cancelled' || o.status === 'rejected') continue;
       const placed = ms(o.timestamp), who = `${o.customerName || o.phone || 'Customer'} · ₹${o.total}`;
+      if (o.status === 'requested') {   // still in the Incoming tab, dine-in or delivery
+        const d = o.orderType === 'delivery';
+        if (d && onHold(o)) {   // quiet while the customer is finding the location; a nudge after 5 minutes
+          if (now - o.locAskedAt > 5 * 60000) out.push({ id: o.id + ':hold', o, kind: 'hold', icon: '⏸', title: `On hold since ${tm(o.locAskedAt)}: location seen on WhatsApp?`, act: '✅ Accept', see: role === 'staff', sub: who + ' · ' + ago(placed) });
+          continue;
+        }
+        if (d && gotLoc(o)) { out.push({ id: o.id + ':gotloc', o, kind: 'req', icon: '📍', title: 'Location corrected. Accept?', act: '✅ Accept', see: role === 'staff', sub: who + ' · sent ' + ago(o.locSharedAt), urgent: true, far: far(o) }); continue; }
+        out.push({ id: o.id + ':req', o, kind: 'req', icon: d ? '🛵' : '🍽️', title: d ? 'New delivery request' : 'New dine-in / takeaway request', act: '✅ Accept', see: role === 'staff', sub: who + ' · ' + ago(placed), urgent: d, far: d ? far(o) : undefined });
+        continue;
+      }
       if (o.orderType === 'delivery') {
         const st = eff(o);
         const T = (kind, icon, title, act, extra) => out.push(Object.assign({ id: o.id + ':' + kind, o, kind, icon, title, act, sub: who + ' · ' + ago(placed) }, extra || {}));
-        if (o.status === 'requested') T('req', '🛵', 'New delivery order — not confirmed yet', 'Confirm & set time', { urgent: true });
+        if (gotLoc(o) && !o.riderPhone && st !== 'delivered' && now - o.locSharedAt < 10 * 60000 && !(o.dStageAt && o.dStageAt.confirmed > o.locSharedAt)) T('newloc', '📍', 'Location corrected', '', { far: far(o) });
+        if (payOpen(o)) T('pay', '💰', o.qrSentAt ? `QR sent ${tm(o.qrSentAt)} — payment received?` : 'Accepted — how will they pay?', '', { pay: true });
         else if (!o.dStage) { if (now - placed > 60000) T('confirm', '⏱', 'Delivery time not sent to the customer', 'Confirm & set time'); }
         else {
+          if (st === 'delivered' && o.status === 'pending' && o.codCollected) T('cash', '📦', `Delivered by ${o.riderName || 'the delivery boy'} — ₹${o.total} cash with him`, '💵 Cash received');
           if (st && !sent(o, st)) T('msg:' + st, '💬', MSGT[st] + (o.dStageBy && o.dStageBy[st] ? ` (set by ${o.riderName || 'delivery boy'})` : ''), 'Send WhatsApp', { stage: st });
           if ((st === 'confirmed' || st === 'preparing') && !o.riderPhone && !o.dGroupSentAt && !riders && now - ms(o.dStageAt && o.dStageAt.confirmed) > 120000) T('group', '📤', 'Delivery details not sent to the delivery group', 'Send details');
           if (o.kotStatus === 'completed' && (st === 'confirmed' || st === 'preparing') && now - (ms(o.kotCompletedAt) || now) > 5 * 60000) T('ready', '🍽️', riders ? 'Food is ready — no delivery boy has picked it up' : 'Food is ready — not out for delivery yet', riders ? '' : 'Mark out for delivery');
@@ -300,11 +417,11 @@
     const list = tasks();
     let box = document.getElementById('jtdPop');
     if (!box) { box = document.createElement('div'); box.id = 'jtdPop'; document.body.appendChild(box); }
-    const sig = list.map(t => t.id + t.sub).join('|');
+    const sig = list.map(t => t.id + t.title + t.sub + (t.far ? t.far.d.toFixed(2) : '')).join('|');
     if (sig !== R.sig) {
       R.sig = sig;
-      box.innerHTML = list.slice(0, 3).map((t, i) => `<div class="jtd-pop ${t.urgent ? 'urgent' : ''}"><div class="i">${t.icon}</div><div class="t"><b>${esc(t.title)}</b><small>${esc(t.sub)}</small>
-        <div class="a">${t.act ? `<button class="do" data-jtdpdo="${i}">${esc(t.act)}</button>` : ''}<button class="ok" data-jtdpok="${i}">OK, করছি</button></div></div></div>`).join('') +
+      box.innerHTML = list.slice(0, 3).map((t, i) => `<div class="jtd-pop ${t.urgent ? 'urgent' : ''}"><div class="i">${t.icon}</div><div class="t"><b>${esc(t.title)}</b><small>${esc(t.sub)}</small>${t.far === undefined ? '' : t.far ? `<a class="km ${t.far.out ? 'out' : ''}" href="${t.far.route}" target="_blank" rel="noopener">📍 ${t.far.d.toFixed(1)} km from ${esc(t.far.name)} outlet<i>${t.far.out ? `Outside the ${D.radius} km area · ` : ''}${t.far.d2.toFixed(1)} km from ${esc(t.far.other)}${t.far.nearOther ? ' (nearer)' : ''} · tap for the route</i></a>` : '<span class="km no">📍 No location sent<i>Ask the customer before accepting</i></span>'}
+        <div class="a ${t.pay ? 'p3' : ''}">${t.pay ? `<button class="qr" data-jtdpay="qr" data-id="${t.o.id}">📤 Send QR</button><button class="pd" data-jtdpay="paid" data-id="${t.o.id}">✅ Paid</button><button class="cd" data-jtdpay="cod" data-id="${t.o.id}">💵 COD</button>` : ''}${t.act ? `<button class="do" data-jtdpdo="${i}">${esc(t.act)}</button>` : ''}${t.see ? `<button class="ok" data-jtdsee>👀 See order</button>` : ''}<button class="ok" data-jtdpok="${i}">OK, করছি</button></div></div></div>`).join('') +
         (list.length > 3 ? `<div class="jtd-more">+${list.length - 3} more pending</div>` : '');
       R.list = list;
     }
@@ -313,13 +430,17 @@
     if (list.length && (fresh || Date.now() - R.lastChime > 45000)) chime();
   }
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-jtdpdo],[data-jtdpok]'); if (!b) return;
+    const b = e.target.closest('[data-jtdpdo],[data-jtdpok],[data-jtdsee]'); if (!b) return;
     e.stopPropagation();
+    if (b.dataset.jtdsee != null) return typeof switchOutletTab === 'function' && switchOutletTab('incoming');
     const t = (R.list || [])[+(b.dataset.jtdpdo || b.dataset.jtdpok)]; if (!t) return;
     if (b.dataset.jtdpok != null) { snooze(t.id, 5 * 60000); R.sig = ''; return checkReminders(); }
     snooze(t.id, 90000); R.sig = ''; checkReminders();
     const o = D.orders.find(x => x.id === t.o.id) || t.o;
-    if (t.kind === 'req' || t.kind === 'confirm') return askEta(o);
+    if (t.kind === 'req') return typeof acceptRequest === 'function' && acceptRequest(o.id);
+    if (t.kind === 'hold') return typeof acceptRequest === 'function' && acceptRequest(o.id);
+    if (t.kind === 'cash') return payAct(o.id, 'cash');
+    if (t.kind === 'confirm') return askEta(o);
     if (t.stage) { /* kind is 'msg:<stage>' */ openWA(o.phone, msg(o, t.stage, o.etaMin)); return markMsg(o, t.stage); }
     if (t.kind === 'group') return sendGroup(o);
     if (t.kind === 'ready') return go(o.id, 'out');
@@ -328,14 +449,17 @@
   setInterval(() => { if (D.orders.length) checkReminders(); }, 15000);
 
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-jtd],[data-jtdwa],[data-jtdgrp]'); if (!b) return;
+    const b = e.target.closest('[data-jtd],[data-jtdwa],[data-jtdgrp],[data-jtdpay],[data-jtdloc]'); if (!b) return;
     e.stopPropagation();
+    if (b.dataset.jtdloc) { const o = D.orders.find(x => x.id === b.dataset.id); return o && (b.dataset.jtdloc === 'ask' ? askLoc(o) : typeLoc(o)); }
+    if (b.dataset.jtdpay) return payAct(b.dataset.id, b.dataset.jtdpay);
     if (b.dataset.jtdgrp) { const o = D.orders.find(x => x.id === b.dataset.jtdgrp); if (o) sendGroup(o); return; }
     if (b.dataset.jtd) return go(b.dataset.jtd, b.dataset.st);
     const o = D.orders.find(x => x.id === b.dataset.jtdwa); if (o) { openWA(o.phone, msg(o, eff(o), o.etaMin)); markMsg(o, eff(o)); }
   });
 
   window.JTDelivery = {
+    where, risk, onHold, typeLoc,   // distance box on the POS Incoming card, the warning on Accept, orders waiting for a location
     // POS: called from loadOrders() with today's orders
     feed(orders, boxId) { css(); watchRiders(); D.orders = orders || []; if (boxId) D.boxes.add(boxId); renderAll(); },
     // Admin: own live listener for today's orders
@@ -356,5 +480,5 @@
 (function () {
   const ap = document.getElementById('adminPanel');
   if (ap && !ap.classList.contains('hidden')) window.JTDelivery.listen('admDeliveryList');
-  if (typeof STATE !== 'undefined' && STATE.role === 'staff' && Array.isArray(STATE.orders)) window.JTDelivery.feed(STATE.orders, 'deliveryTrackerList');
+  if (typeof STATE !== 'undefined' && STATE.role === 'staff' && Array.isArray(STATE.orders)) { window.JTDelivery.feed(STATE.orders, 'deliveryTrackerList'); if (typeof renderIncoming === 'function') renderIncoming(STATE.orders.filter(o => o.status === 'requested')); }
 })();
