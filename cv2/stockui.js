@@ -11,7 +11,7 @@
     if ($('#ivCss')) return; const st = document.createElement('style'); st.id = 'ivCss';
     st.textContent = `
 .iv-tag{margin-top:6px;font-size:.68rem;font-weight:800;color:var(--warning)}.iv-tag.out{color:var(--danger)}
-.iv-n{position:absolute;top:3px;right:3px;min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-size:.68rem;font-weight:800;line-height:18px;text-align:center;padding:0 4px}
+.iv-n{position:absolute;top:3px;right:3px;min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-size:.68rem;font-weight:800;line-height:18px;text-align:center;padding:0 4px}#btn-adm-inventory .iv-n{top:-7px;right:-7px} /* the counter tabs scroll sideways and would cut it off there */
 .iv{color:var(--text)}.iv button,.iv input,.iv select,.iv textarea{font:inherit}.iv p{margin:0}
 .iv button{cursor:pointer}.iv button:focus-visible,.iv input:focus-visible,.iv select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .iv-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
