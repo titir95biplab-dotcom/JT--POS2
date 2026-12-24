@@ -997,6 +997,9 @@ async function trackUserActivity(phone) {
     <label class="text-muted">Website / Promo Link</label>
     <input type="text" id="storeLink" class="input" placeholder="e.g. www.juicetherapy.com">
     
+    <label class="text-muted">Facebook Page Link (goes at the end of every WhatsApp bill; leave empty to stop it)</label>
+    <input type="text" id="storeFb" class="input" placeholder="e.g. https://www.facebook.com/yourpage">
+    
     <label class="text-muted">Payment QR Image URL (for delivery)</label>
     <input type="text" id="storeQrUrl" class="input" placeholder="e.g. https://raw.githubusercontent.com/user/repo/main/QR.jpg">
     
@@ -3647,6 +3650,7 @@ document.getElementById('storeUpi').value = s.upi || '';
                 document.getElementById('storeCloseTime').value = s.closeTime || '';
                 document.getElementById('storeFooter').value = s.footer || '';
                 document.getElementById('storeLink').value = s.link || '';
+                if (document.getElementById('storeFb')) document.getElementById('storeFb').value = storeFbLink(s);
                 document.getElementById('storeOutletLat').value = (typeof s.outletLat === 'number') ? s.outletLat : '';
                 document.getElementById('storeOutletLng').value = (typeof s.outletLng === 'number') ? s.outletLng : '';
                 document.getElementById('storeGeofenceM').value = (typeof s.geofenceM === 'number') ? s.geofenceM : '';
@@ -3696,6 +3700,9 @@ document.getElementById('storeUpi').value = s.upi || '';
     });
 }
 
+        // The outlets share one Facebook page. Until something else is saved in Settings this is the link on the bill; saved empty = no link.
+        function storeFbLink(s) { return (s && typeof s.fb === 'string') ? s.fb.trim() : 'https://www.facebook.com/61565069507641'; }
+
         async function saveStoreSettings() {
     // 1. Get Values
     const isOpen = document.getElementById('storeIsOpen').checked;
@@ -3710,6 +3717,7 @@ document.getElementById('storeUpi').value = s.upi || '';
         isOpen: isOpen,
         footer: document.getElementById('storeFooter').value,
         link: document.getElementById('storeLink').value,
+        fb: document.getElementById('storeFb').value.trim(),
         qrUrl: document.getElementById('storeQrUrl').value,
         // Blank fields are stored as null so outletGeofence() falls back to the constants
         outletLat: _numOrNull('storeOutletLat'),
@@ -7018,7 +7026,8 @@ async function deletePendingOrder(orderId) {
                 text += `Points Earned:  +${d.bonusEarned}\n`;
                 text += `--------------------------------\n`;
             }
-            text += `${s.footer}\n${s.link}`;
+            text += [s.footer, s.link].map(x => String(x || '').trim()).filter(Boolean).join('\n');
+            const fb = storeFbLink(s); if (fb) text += `\n\n❤ *Like our Facebook page:*\n${fb}`;
 
             const encoded = encodeURIComponent(text);
 
