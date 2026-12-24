@@ -132,20 +132,18 @@
     w.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { why = WHY[+b.dataset.w]; w.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', x === b)); yes.disabled = false; say.innerHTML = `₹${amt(o)} comes off the day's sales. Only Admin can delete it, and it cannot be un-voided.`; });
     $('.no', w).onclick = () => { if (!B.busy) shut(); };
     yes.onclick = () => run(yes, async () => {
-      const { doc, runTransaction } = window.firebaseModules; let items = null;
-      await runTransaction(window.db, async t => {
-        items = null; back = 0; const ref = doc(window.db, 'orders', id), s = await t.get(ref); if (!s.exists()) throw new Error('This order was deleted by Admin.');
+      const { doc } = window.firebaseModules;
+      await JTStock.run(async (t, on) => {
+        back = 0; const ref = doc(window.db, 'orders', id), s = await t.get(ref); if (!s.exists()) throw new Error('This order was deleted by Admin.');
         const d = s.data(); if (d.status !== 'completed') throw new Error(d.voided ? 'This order is already void.' : 'This order is not billed.');
+        const stock = await JTStock.plan(t, d, { state: why[1] ? 'none' : JTStock.stateOf(d) }, on);   // food really made: its ingredients stay used
         const earned = Number(d.bonusEarned) || 0, used = Number(d.redeemed) || 0;
         if (d.phone && (earned || used)) {   // take back the points this bill gave, give back the points it used
           const cr = doc(window.db, 'customers', d.phone), cs = await t.get(cr);
           if (cs.exists()) { let lots = adjustPointLots(cs.data(), -earned); if (used) lots = adjustPointLots({ points: lotsTotal(lots), pointLots: lots }, used); back = used; t.update(cr, { points: lotsTotal(lots), pointLots: serializeLots(lots) }); }
         }
-        if (d.stockFinalized && why[1]) items = d.items || [];
-        // stockFinalized false: the ingredients are settled here, so a later Admin delete does not return them a second time
-        t.update(ref, { status: 'cancelled', voided: true, voidedAt: Date.now(), voidedBy: staff(), voidReason: why[0], stockBlocked: false, stockFinalized: false });
+        t.update(ref, { status: 'cancelled', voided: true, voidedAt: Date.now(), voidedBy: staff(), voidReason: why[0], ...stock.patch }); stock.write();
       });
-      if (items) try { await restoreIngredientStock(items); } catch (e) { console.error('Void: stock not returned', e); }
     }, () => `🚫 Order void${back ? `. ${back} points given back to the customer` : ''}`);
   }
 

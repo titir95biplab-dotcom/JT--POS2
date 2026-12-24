@@ -740,110 +740,7 @@ async function trackUserActivity(phone) {
         </div>
     </div>
 </div>
-<div id="adm-view-inventory" class="hidden">
-
-    <!-- ── SECTION 1: Stock Tracker ── -->
-    <div class="card">
-        <div class="flex justify-between items-center" style="margin-bottom:15px; flex-wrap:wrap; gap:8px;">
-            <h3>🏪 Ingredient Stock</h3>
-            <div class="flex gap-2">
-                <button class="btn btn-secondary btn-sm" onclick="recalcBlockedStock()" title="Recompute blockedStock for every ingredient from currently open orders — fixes drift from old bugs or deleted orders">🔧 Recalculate Blocked</button>
-                <button class="btn btn-primary btn-sm" onclick="showAddIngredientModal()">➕ Add Ingredient</button>
-            </div>
-        </div>
-        <p class="text-muted" style="font-size:0.85rem; margin-bottom:15px;">Track raw ingredient stock levels. These are also available as selectable items in the Recipe Builder below.</p>
-        <div id="adminIngredientsList"></div>
-    </div>
-
-    <!-- ── SECTION 2: Dynamic Recipe Builder ── -->
-    <div class="card" style="margin-top:20px;">
-        <div class="flex justify-between items-center" style="flex-wrap:wrap; gap:8px;">
-            <h3>🔗 Dynamic Recipe Builder</h3>
-            <button class="btn btn-warning btn-sm" onclick="migrateLegacyRecipes()" title="Import recipes saved by the old system (menu subcollections) into the new embedded format">♻️ Import Old Recipes</button>
-        </div>
-        <p class="text-muted" style="font-size:0.85rem; margin-bottom:15px;">
-            Assign preparation steps to each menu item. Each step specifies an ingredient, quantity, prep station, and action. The KOT system uses this to auto-aggregate kitchen tasks.
-        </p>
-
-        <!-- Item selector -->
-        <div style="margin-bottom:15px;">
-            <label class="text-muted" style="font-size:0.85rem;">Select Menu Item</label>
-            <select id="recipeItemSelect" class="input" onchange="loadItemRecipe(this.value)">
-                <option value="">-- Select a menu item --</option>
-            </select>
-        </div>
-
-        <!-- Recipe steps for selected item -->
-        <div id="recipeSection" class="hidden">
-            <div id="recipeIngredientsList" style="margin-bottom:15px;"></div>
-
-            <!-- Add new recipe step -->
-            <div style="background:rgba(0,212,255,0.05); border:1px solid rgba(0,212,255,0.15); border-radius:10px; padding:14px; margin-top:8px;">
-                <div style="font-size:0.82rem; font-weight:700; color:var(--primary); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">➕ Add Prep Step</div>
-                <div class="flex gap-2" style="flex-wrap:wrap; margin-bottom:8px;">
-                    <div style="flex:2; min-width:160px;">
-                        <label class="text-muted" style="font-size:0.78rem;">Ingredient</label>
-                        <select id="recipeIngSelect" class="input" style="margin:0;" onchange="onRecipeIngChange(this)">
-                            <option value="">-- Select ingredient --</option>
-                        </select>
-                    </div>
-                    <div style="flex:1; min-width:70px; max-width:90px;">
-                        <label class="text-muted" style="font-size:0.78rem;">Qty</label>
-                        <input type="number" id="recipeAddQty" class="input" placeholder="e.g. 2" style="margin:0;" min="0.01" step="0.01">
-                    </div>
-                    <div style="flex:1; min-width:70px; max-width:90px;">
-                        <label class="text-muted" style="font-size:0.78rem;">Unit <span style="font-size:0.7rem; opacity:0.6;">(auto)</span></label>
-                        <input type="text" id="recipeAddUnit" class="input" placeholder="pcs / g" style="margin:0;">
-                    </div>
-                </div>
-                <div class="flex gap-2" style="flex-wrap:wrap; margin-bottom:10px;">
-                    <div style="flex:1; min-width:130px;">
-                        <label class="text-muted" style="font-size:0.78rem;">🏭 Station</label>
-                        <select id="recipeStation" class="input" style="margin:0;">
-                            <option value="Fryer">🔥 Fryer</option>
-                            <option value="Pizza Oven">🍕 Pizza Oven</option>
-                            <option value="Beverage">🥤 Beverage</option>
-                            <option value="Assembly">🥗 Assembly</option>
-                            <option value="Grill">🍖 Grill</option>
-                            <option value="Tandoor">🫓 Tandoor</option>
-                        </select>
-                    </div>
-                    <div style="flex:1; min-width:130px;">
-                        <label class="text-muted" style="font-size:0.78rem;">⚙️ Action</label>
-                        <select id="recipeAction" class="input" style="margin:0;">
-                            <option value="Fry">Fry</option>
-                            <option value="Bake">Bake</option>
-                            <option value="Blend">Blend</option>
-                            <option value="Assemble">Assemble</option>
-                            <option value="Grill">Grill</option>
-                            <option value="Tandoor">Tandoor</option>
-                            <option value="Prepare">Prepare</option>
-                        </select>
-                    </div>
-                </div>
-                <button class="btn btn-success w-full" onclick="addRecipeStep()" style="font-size:0.9rem;">✅ Add Step to Recipe</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- ADD INGREDIENT MODAL -->
-<div id="addIngredientModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:300; display:flex; align-items:center; justify-content:center;">
-    <div class="card" style="width:90%; max-width:380px;">
-        <h3 id="ingredientModalTitle">Add Ingredient</h3>
-        <input type="hidden" id="editingIngredientId">
-        <label class="text-muted" style="font-size:0.85rem;">Ingredient Name</label>
-        <input type="text" id="ingredientName" class="input" placeholder="e.g. Bread, Milk, Sugar">
-        <label class="text-muted" style="font-size:0.85rem;">Current Stock Quantity</label>
-        <input type="number" id="ingredientStock" class="input" placeholder="e.g. 100" min="0" step="0.01">
-        <label class="text-muted" style="font-size:0.85rem;">Unit</label>
-        <input type="text" id="ingredientUnit" class="input" placeholder="e.g. pcs, grams, litres">
-        <div class="flex gap-2" style="margin-top:10px;">
-            <button class="btn btn-secondary w-full" onclick="document.getElementById('addIngredientModal').classList.add('hidden')">Cancel</button>
-            <button class="btn btn-primary w-full" onclick="saveIngredient()">Save</button>
-        </div>
-    </div>
-</div>
+<div id="adm-view-inventory" class="hidden"><div class="card"><div id="stockAdmin"></div></div></div>   <!-- cv2/stockui.js -->
 
             <div id="adm-view-dashboard">
     <div class="card">
@@ -1262,16 +1159,7 @@ async function trackUserActivity(phone) {
                 <div id="completedOrdersList"></div>
             </div>
 
-            <div id="view-stock" class="hidden">
-                <div class="card">
-                    <div class="flex justify-between items-center" style="margin-bottom:15px;">
-                        <h3>📦 Current Stock</h3>
-                        <button class="btn btn-secondary btn-sm" onclick="loadStockView()">🔄 Refresh</button>
-                    </div>
-                    <p class="text-muted" style="font-size:0.8rem; margin-bottom:15px;">Calculated stock may differ from actual. You can manually edit.</p>
-                    <div id="outletStockList"></div>
-                </div>
-            </div>
+            <div id="view-stock" class="hidden"><div class="card"><div id="stockPos"></div></div></div>   <!-- cv2/stockui.js -->
 
             <div id="view-management" class="hidden">
                 <div class="flex justify-between items-center" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
@@ -3661,9 +3549,7 @@ async function restoreCustomerSession(phone) {
     if(tab === 'settings') loadCoupons(); // Load coupons when settings tab is opened
     if(tab === 'audit') initAuditTab();
     if(tab === 'inventory') {
-        loadAdminIngredients();
-        loadRecipeItemDropdown();
-        loadRecipeIngredientDropdown();
+        JTStock.openAdmin();
     }
     if(tab === 'cash') {
         renderAdminStaffList();
@@ -4195,9 +4081,11 @@ function filterAdminMenu(catName) {
 
         function loadMenu() {
             const { collection, onSnapshot, query, orderBy } = window.firebaseModules;
+            if (STATE.role === 'staff' || STATE.role === 'admin') JTStock.start();   // live stock: numbers on the menu, low-stock count on the tab
             onSnapshot(query(collection(window.db, 'menu'), orderBy('name')), (snap) => {
                 STATE.menu = snap.docs.map(d => ({id: d.id, ...d.data()}));
-                if (STATE.role === 'admin') { renderAdminMenu(); loadRecipeItemDropdown(); }
+                if (STATE.role === 'admin') renderAdminMenu();
+                if (STATE.role !== 'customer' && window.JTStock) JTStock.changed();
                 if (STATE.role === 'staff') renderOutletMenu();
                 if (STATE.role === 'customer') renderCustomerMenu();
             });
@@ -4547,15 +4435,10 @@ function renderSalesChart(dailyData) {
         async function adminDeleteOrder(id, isVoid) {
             if(!confirm(isVoid ? 'Delete this void order for good? It cannot be brought back.' : 'Delete this record? Warning: 5% Bonus points awarded will be deducted from the customer.')) return;
             
-            const { doc, runTransaction, getDoc } = window.firebaseModules;
+            const { doc } = window.firebaseModules;
             
             try {
-                // Pre-fetch order data before transaction (so we can restore stock after)
-                let orderDataCache = null;
-                const preFetch = await getDoc(doc(window.db, 'orders', id));
-                if (preFetch.exists()) orderDataCache = preFetch.data();
-
-                await runTransaction(window.db, async (transaction) => {
+                await JTStock.run(async (transaction, stockOn) => {
                     // 1. Get Order
                     const orderRef = doc(window.db, 'orders', id);
                     const orderDoc = await transaction.get(orderRef);
@@ -4563,6 +4446,8 @@ function renderSalesChart(dailyData) {
                     if (!orderDoc.exists()) throw "Order does not exist!";
                     
                     const orderData = orderDoc.data();
+                    // The ingredients come back, except from an order that was cancelled after its food was made
+                    const stock = await JTStock.plan(transaction, orderData, { state: 'none' }, stockOn && !(orderData.status === 'cancelled' && JTStock.stateOf(orderData) === 'used'));
                     
                     // 2. Adjust Customer Points if order was completed
                     if (orderData.status === 'completed' && orderData.phone) {
@@ -4582,21 +4467,8 @@ function renderSalesChart(dailyData) {
                     
                     // 3. Delete Order
                     transaction.delete(orderRef);
+                    stock.write();
                 });
-
-                // 4. Reverse the order's effect on ingredient stock — handles EVERY order state:
-                //    • Finalized (paid OR kitchen-completed): ingredients were consumed → put stock back
-                //    • Still blocked (pending/preparing): reservation exists → release the block
-                //    • Cancelled / never blocked: nothing to do
-                if (orderDataCache && orderDataCache.items) {
-                    const wasConsumed = orderDataCache.stockFinalized === true ||
-                        (orderDataCache.status === 'completed' && !orderDataCache.stockBlocked);
-                    if (wasConsumed) {
-                        await restoreIngredientStock(orderDataCache.items);   // stock += qty
-                    } else if (orderDataCache.stockBlocked) {
-                        await releaseIngredientStock(orderDataCache.items, orderDataCache.stockModel || 'legacy-block-deducted'); // blockedStock -= qty
-                    }
-                }
                 
                 showToast('Order deleted & points reversed');
                 // stay on the searched dates and filter instead of jumping to the full list
@@ -4858,18 +4730,11 @@ itemSelect.innerHTML = `<option value="">+ Add Menu Item</option>` +
     const newMode = document.getElementById('editMode').value;
 
     try {
-        const { doc, runTransaction, updateDoc } = window.firebaseModules;
+        const { doc } = window.firebaseModules;
+        let oldItems = [], oldKotStatus = null;
         
-        // পুরনো ডেটা সেভ রাখার জন্য ভেরিয়েবল
-        let oldItems = [];
-        let oldStatus = '';
-        let oldStockModel = 'reserved-v2';
-        let oldBlocked = false;
-        let oldFinalized = false;
-        let oldKotStatus = null;
-        
-        // 2. Run a Transaction (Ensures points & order update together)
-        await runTransaction(window.db, async (transaction) => {
+        // 2. Run a Transaction (points, order and stock together)
+        await JTStock.run(async (transaction, stockOn) => {
             
             // A. Get references
             const orderRef = doc(window.db, 'orders', CURRENT_VIEW_ORDER_ID);
@@ -4879,13 +4744,11 @@ itemSelect.innerHTML = `<option value="">+ Add Menu Item</option>` +
             const oldOrderData = orderDoc.data();
             const isCompleted = oldOrderData.status === 'completed';
             
-            // ইনভেন্টরি অ্যাডজাস্ট করার জন্য পুরনো ডেটা স্টোর করে রাখা
             oldItems = oldOrderData.items || [];
-            oldStatus = oldOrderData.status;
-            oldStockModel = oldOrderData.stockModel || 'legacy-block-deducted';
-            oldBlocked = !!oldOrderData.stockBlocked;
-            oldFinalized = !!oldOrderData.stockFinalized;
             oldKotStatus = oldOrderData.kotStatus || null;
+            // A bill that never took stock (no recipes then) only starts to when it is from today
+            const was = JTStock.stateOf(oldOrderData), fromToday = oldOrderData.timestamp && JTStock.dayOf(oldOrderData.timestamp.toDate()) === JTStock.daysAgo(0);
+            const stock = await JTStock.plan(transaction, oldOrderData, { state: was !== 'none' ? was : isCompleted ? (fromToday ? 'used' : 'none') : oldOrderData.status === 'pending' ? 'held' : 'none', items: newItems }, stockOn);
 
             // B. Calculate Point Adjustments (Only if order is completed)
             let newBonus = 0;
@@ -4944,37 +4807,12 @@ itemSelect.innerHTML = `<option value="">+ Add Menu Item</option>` +
                 bonusEarned: newBonus,
                 cashAmount: editCashAmount,
                 onlineAmount: editOnlineAmount,
-                ...(isCompleted && window.JTBills ? JTBills.logFor(oldOrderData, { paymentMode: newMode, cashAmount: editCashAmount, onlineAmount: editOnlineAmount }, 'Admin') : {})
+                ...(isCompleted && window.JTBills ? JTBills.logFor(oldOrderData, { paymentMode: newMode, cashAmount: editCashAmount, onlineAmount: editOnlineAmount }, 'Admin') : {}),
+                ...stock.patch
             });
+            stock.write();
         });
         
-        // --- INVENTORY FIX FOR ADMIN EDIT START ---
-        // Decide based on the order's ACTUAL stock state, not just its status
-        const wasConsumed = oldFinalized || (oldStatus === 'completed' && !oldBlocked);
-        let newStockBlocked = false;
-        let newFinalized = false;
-
-        if (wasConsumed) {
-            // Old items were consumed: put their stock back, then directly consume the new items
-            await restoreIngredientStock(oldItems);
-            newStockBlocked = await blockIngredientStock(newItems);
-            if (newStockBlocked) await deductBlockedStock(newItems, 'reserved-v2');
-            newFinalized = newStockBlocked; // consumed state maintained
-        } else if (oldBlocked) {
-            // Old items were only reserved: release the reservation, block the new items
-            await releaseIngredientStock(oldItems, oldStockModel);
-            newStockBlocked = await blockIngredientStock(newItems);
-        } else {
-            // Nothing was ever blocked (e.g. no recipes at order time): just try blocking new items
-            newStockBlocked = await blockIngredientStock(newItems);
-        }
-        await updateDoc(doc(window.db, 'orders', CURRENT_VIEW_ORDER_ID), {
-            stockBlocked: wasConsumed ? false : newStockBlocked,
-            stockModel: newStockBlocked ? 'reserved-v2' : null,
-            stockFinalized: newFinalized
-        });
-        // --- INVENTORY FIX FOR ADMIN EDIT END ---
-
         // Items added to an order the kitchen already finished have to go back on
         // the kitchen board, or they are billed but never made.
         if (oldKotStatus === 'completed' &&
@@ -5249,7 +5087,7 @@ function removeEditCoupon() {
             document.getElementById(`tab-${tab}`).classList.add('active');
             ['view-pos', 'view-incoming', 'view-delivery', 'view-current', 'view-completed', 'view-stock', 'view-management'].forEach(v => document.getElementById(v).classList.add('hidden'));
             document.getElementById(`view-${tab}`).classList.remove('hidden');
-            if(tab === 'stock') loadStockView();
+            if(tab === 'stock') JTStock.openOutlet();
             if(tab === 'management') loadManagementData();
         }
 
@@ -5320,6 +5158,7 @@ function filterMenu(text) {
                         ${qtyBadge}
                         <div class="item-name-clamp" title="${item.name}">${item.name}</div>
                         <div class="item-price-tag">₹${item.price}</div>
+                        ${JTStock.badge(item)}
                     </div>
                 `}).join('');
             }
@@ -5657,19 +5496,14 @@ function filterMenu(text) {
                 else it.parcelQty = Math.min(Math.max(it.parcelQty || 0, 0), it.qty || 0);
             });
             const total = itemsSnapshot.reduce((s, i) => s + (i.price * i.qty), 0);
-            let oldItems = [], oldModel = 'reserved-v2', wasBlocked = false;
             try {
                 const orderRef = doc(window.db, 'orders', STATE.custEditingOrderId);
                 // Atomically verify the order is still 'requested' and swap the items.
-                // If staff accepts mid-edit, the transaction throws BEFORE any stock is touched.
                 await runTransaction(window.db, async (t) => {
                     const snap = await t.get(orderRef);
                     if (!snap.exists()) throw new Error('Order not found');
                     const data = snap.data();
                     if (data.status !== 'requested') throw new Error('Order already accepted — cannot edit.');
-                    oldItems = data.items || [];
-                    oldModel = data.stockModel || 'reserved-v2';
-                    wasBlocked = !!data.stockBlocked;
                     // Order type can change during the edit, so the charge is re-decided.
                     const custEditDelivery = deliveryChargeFor(total, orderType);
                     const custEditRedeem = (orderType === 'delivery')
@@ -5682,14 +5516,9 @@ function filterMenu(text) {
                         total: total + custEditDelivery,
                         orderType: orderType,
                         requestedRedeem: custEditRedeem,
-                        ...(orderType === 'delivery' && STATE.custDeliveryLoc ? { deliveryLoc: STATE.custDeliveryLoc } : {}),
-                        stockBlocked: true,
-                        stockModel: 'reserved-v2'
+                        ...(orderType === 'delivery' && STATE.custDeliveryLoc ? { deliveryLoc: STATE.custDeliveryLoc } : {})
                     });
                 });
-
-                if (wasBlocked) await releaseIngredientStock(oldItems, oldModel);
-                await blockIngredientStock(itemsSnapshot);
 
                 STATE.custEditingOrderId = null;
                 STATE.custCart = [];
@@ -5761,16 +5590,8 @@ function filterMenu(text) {
             const deliveryCharge = deliveryChargeFor(total, orderType);
             finalTotal += deliveryCharge;
             
-            // 2. Save Order — stockBlocked flag tracks whether inventory has been blocked
-            let stockBlocked = false;
-            try {
-                stockBlocked = await blockIngredientStock(itemsSnapshot);
-            } catch(e) {
-                console.error('Stock block failed:', e);
-                throw new Error('Inventory could not be blocked. Please check recipe and stock setup.');
-            }
-
-            try {
+            // 2. Save the order. Staff orders hold their ingredients from now (cv2/stock.js);
+            //    a customer's request holds nothing until the outlet accepts it.
                 const _orderDoc = {
                 items: itemsSnapshot, 
                 phone: phone, 
@@ -5781,8 +5602,8 @@ function filterMenu(text) {
                 total: finalTotal,
                 status: status, 
                 timestamp: serverTimestamp(),
-                stockBlocked: stockBlocked,
-                stockModel: stockBlocked ? 'reserved-v2' : null,
+                stockBlocked: false,
+                stockModel: null,
                 stockFinalized: false,
                 kotStatus: null,        // KOT status: null | 'preparing' | 'completed'
                 orderSource: source,    // 'pos' | 'customer'
@@ -5796,19 +5617,21 @@ function filterMenu(text) {
                 // App delivery orders carry the map pin the customer chose (cv2), so the outlet can forward it.
                 const _loc = (source === 'customer' && orderType === 'delivery' && STATE.custDeliveryLoc) ? STATE.custDeliveryLoc : null;
                 if (_loc) _orderDoc.deliveryLoc = _loc;
+                if (status === 'pending') {
+                    const newRef = doc(collection(window.db, 'orders'));
+                    await JTStock.run(async (t, on) => {
+                        const st = await JTStock.plan(t, null, { state: 'held', items: itemsSnapshot }, on);
+                        t.set(newRef, { ..._orderDoc, ...st.patch });
+                        st.write();
+                    });
+                    return;
+                }
                 try { await addDoc(collection(window.db, 'orders'), _orderDoc); }
                 catch (e1) {
                     if (!_orderDoc.deliveryLoc) throw e1;
                     delete _orderDoc.deliveryLoc; // never lose an order over the extra field
                     await addDoc(collection(window.db, 'orders'), _orderDoc);
                 }
-            } catch(e) {
-                if (stockBlocked) {
-                    await releaseIngredientStock(itemsSnapshot, 'reserved-v2')
-                        .catch(releaseErr => console.error('Rollback stock release failed:', releaseErr));
-                }
-                throw e;
-            }
         }
 
         // ── DELIVERY ALARM (Outlet POS only) ──────────────────────────
@@ -6556,29 +6379,19 @@ ${o.voided ? '' : `<div class="flex gap-2" style="margin-top:10px;">
             updatePaymentCalc();
         }
         async function updateOrderStatus(id, status) {
-            const { doc, updateDoc, getDoc } = window.firebaseModules;
-            const orderRef = doc(window.db, 'orders', id);
-            const orderUpdate = { status };
-
-            try {
-                const snap = await getDoc(orderRef);
-                if (snap.exists()) {
-                    const orderData = snap.data();
-                    if (status === 'cancelled' && orderData.stockBlocked) {
-                        await releaseIngredientStock(orderData.items, orderData.stockModel || 'legacy-block-deducted');
-                        orderUpdate.stockBlocked = false;
-                    } else if (status === 'pending' && !orderData.stockBlocked) {
-                        const stockBlocked = await blockIngredientStock(orderData.items || []);
-                        orderUpdate.stockBlocked = stockBlocked;
-                        orderUpdate.stockModel = stockBlocked ? 'reserved-v2' : null;
-                    }
-                }
-            } catch(e) {
-                console.error('Stock status update error:', e);
-            }
-
-            if (status === 'cancelled') orderUpdate.stockBlocked = false;
-            await updateDoc(orderRef, orderUpdate);
+            const orderRef = window.firebaseModules.doc(window.db, 'orders', id);
+            await JTStock.run(async (t, on) => {
+                const snap = await t.get(orderRef);
+                if (!snap.exists()) throw new Error('This order was deleted.');
+                const cur = snap.data();
+                if (cur.status === status) return;                      // the other device was quicker
+                if (cur.status === 'completed') throw new Error('This order is already billed.');
+                if (status === 'pending' && cur.status !== 'requested') throw new Error('This order was cancelled.');
+                // accepted: its ingredients are held. Cancelled: given back, unless the kitchen has already made the food
+                const st = await JTStock.plan(t, cur, { state: status === 'pending' ? 'held' : JTStock.stateOf(cur) === 'used' ? 'used' : 'none' }, on);
+                t.update(orderRef, { status, ...st.patch });
+                st.write();
+            });
         }
 
         function editOrder(orderId) {
@@ -6639,19 +6452,7 @@ async function deletePendingOrder(orderId) {
             if(!confirm('Are you sure you want to cancel this order?')) return;
             
             try {
-                const { doc, updateDoc, getDoc } = window.firebaseModules;
-                
-                const snap = await getDoc(doc(window.db, 'orders', orderId));
-                // Only release stock if it was actually blocked — prevents phantom releases
-                if (snap.exists() && snap.data().stockBlocked) {
-                    const orderData = snap.data();
-                    await releaseIngredientStock(orderData.items, orderData.stockModel || 'legacy-block-deducted');
-                }
-
-                await updateDoc(doc(window.db, 'orders', orderId), {
-                    status: 'cancelled',
-                    stockBlocked: false
-                });
+                await updateOrderStatus(orderId, 'cancelled');   // gives the held ingredients back
                 
                 showToast('Order Cancelled Successfully');
             } catch (e) {
@@ -6716,43 +6517,14 @@ async function deletePendingOrder(orderId) {
                     custName = custSnap.data().name || '';
                 }
 
-                // --- INVENTORY ---
                 const orderRef = doc(window.db, 'orders', STATE.editingOrderId);
-                const oldOrderSnap = await getDoc(orderRef);
-                const oldOrderData = oldOrderSnap.exists() ? oldOrderSnap.data() : {};
-                const oldItems      = oldOrderData.items || [];
-                const oldBlocked    = !!oldOrderData.stockBlocked;
-                const oldFinalized  = !!oldOrderData.stockFinalized;
-                const oldKotStatus  = oldOrderData.kotStatus || null;
-
-                // The kitchen CONSUMES the ingredients when it marks an order ready
-                // (stockFinalized: true, stockBlocked: false). Editing such an order
-                // has to put the old consumption back before consuming the new list,
-                // or every surviving item is counted twice and the second block is
-                // never released. Mirrors the admin edit path.
-                const wasConsumed = oldFinalized || (oldOrderData.status === 'completed' && !oldBlocked);
-                let newStockBlocked = false;
-                let newFinalized = false;
-
-                if (wasConsumed) {
-                    await restoreIngredientStock(oldItems);
-                    newStockBlocked = await blockIngredientStock(itemsSnapshot);
-                    if (newStockBlocked) await deductBlockedStock(itemsSnapshot, 'reserved-v2');
-                    newFinalized = newStockBlocked;   // stays in the consumed state
-                } else if (oldBlocked) {
-                    await releaseIngredientStock(oldItems, oldOrderData.stockModel || 'legacy-block-deducted');
-                    newStockBlocked = await blockIngredientStock(itemsSnapshot);
-                } else {
-                    // Nothing was ever blocked (e.g. no recipes at order time)
-                    newStockBlocked = await blockIngredientStock(itemsSnapshot);
-                }
-                // --- END INVENTORY ---
+                let oldItems = [], oldKotStatus = null;
 
                 // 3. Update the Order
                 const posEditDelivery = deliveryChargeFor(total, STATE.orderType);
                 finalTotal += posEditDelivery;
 
-                await updateDoc(orderRef, {
+                const orderUpdate = {
                     items: itemsSnapshot,
                     subtotal: total,
                     discount: discountInfo,
@@ -6760,10 +6532,18 @@ async function deletePendingOrder(orderId) {
                     total: finalTotal,
                     phone: newPhone,
                     customerName: custName,
-                    orderType: STATE.orderType,
-                    stockBlocked: wasConsumed ? false : newStockBlocked,
-                    stockModel: newStockBlocked ? 'reserved-v2' : null,
-                    stockFinalized: newFinalized
+                    orderType: STATE.orderType
+                };
+                await JTStock.run(async (t, on) => {
+                    const snap = await t.get(orderRef);
+                    if (!snap.exists()) throw new Error('This order was deleted.');
+                    const cur = snap.data();
+                    if (cur.status !== 'pending') throw new Error(cur.status === 'completed' ? 'This order is already billed.' : 'This order is no longer open.');
+                    oldItems = cur.items || []; oldKotStatus = cur.kotStatus || null;
+                    // already made by the kitchen → only the difference is taken; otherwise the new list is held
+                    const st = await JTStock.plan(t, cur, { state: JTStock.stateOf(cur) === 'used' ? 'used' : 'held', items: itemsSnapshot }, on);
+                    t.update(orderRef, { ...orderUpdate, ...st.patch });
+                    st.write();
                 });
 
                 showToast('Order & Phone Updated');
@@ -7044,10 +6824,10 @@ async function deletePendingOrder(orderId) {
                 return;
             }
 
-            const { doc, runTransaction } = window.firebaseModules;
+            const { doc } = window.firebaseModules;
 
             try {
-                await runTransaction(window.db, async (transaction) => {
+                await JTStock.run(async (transaction, stockOn) => {
                     const orderRef = doc(window.db, 'orders', PAYMENT_DATA.orderId);
                     const custRef = doc(window.db, 'customers', PAYMENT_DATA.phone);
 
@@ -7056,14 +6836,14 @@ async function deletePendingOrder(orderId) {
                     if (!orderDoc.exists()) throw "Order not found!";
                     
                     const orderData = orderDoc.data();
+                    if (orderData.status === 'completed') throw "This order is already billed.";
+                    if (orderData.status === 'cancelled') throw "This order was cancelled.";
+                    // Billed: its ingredients leave the shelf now, unless the kitchen app already took them
+                    const stock = await JTStock.plan(transaction, orderData, { state: 'used' }, stockOn);
 
-                    // Save items for bill and stock finalization
+                    // Save items for the bill
                     PAYMENT_DATA.items = orderData.items;
                     PAYMENT_DATA.serial = orderData.timestamp ? orderData.timestamp.toMillis().toString().slice(-4) : '0000';
-                    // Deduct only if stock is still reserved AND nobody (e.g. kitchen) finalized it already
-                    PAYMENT_DATA.shouldDeduct = !!orderData.stockBlocked && !orderData.stockFinalized;
-                    PAYMENT_DATA.stockModel = orderData.stockModel || 'legacy-block-deducted';
-                    PAYMENT_DATA.alreadyFinalized = !!orderData.stockFinalized;
                     
                     // Reconcile non-expired points from the lot ledger
                     const custDataForPts = custDoc.exists() ? custDoc.data() : {};
@@ -7121,12 +6901,8 @@ async function deletePendingOrder(orderId) {
                         orderUpdate.onlineAmount = partialOnline;
                     }
 
-                    // Update Order — claim stock finalization so kitchen-completion can't double-deduct
-                    transaction.update(orderRef, {
-                        ...orderUpdate,
-                        stockBlocked: false,
-                        stockFinalized: PAYMENT_DATA.shouldDeduct ? true : PAYMENT_DATA.alreadyFinalized
-                    });
+                    transaction.update(orderRef, { ...orderUpdate, ...stock.patch });
+                    stock.write();
 
                     // Store Data for Bill
                     PAYMENT_DATA.finalPaid = netPayable;
@@ -7144,11 +6920,6 @@ async function deletePendingOrder(orderId) {
                 document.getElementById('paymentSuccessSection').classList.remove('hidden');
                 document.getElementById('billSerial').innerText = PAYMENT_DATA.serial;
                 showToast(PAYMENT_DATA.bonusEarned > 0 ? `Paid! Earned ${PAYMENT_DATA.bonusEarned} pts` : 'Payment successful!');
-
-                // Deduct blocked stock (moves blocked -> fully consumed) — skipped if kitchen already finalized
-                if (PAYMENT_DATA.items && PAYMENT_DATA.shouldDeduct) {
-                    await deductBlockedStock(PAYMENT_DATA.items, PAYMENT_DATA.stockModel);
-                }
             } catch (e) {
                 console.error(e);
                 showToast('Payment Failed: ' + e, 'error');
@@ -8183,552 +7954,8 @@ async function resendCampaign(docId) {
         document.getElementById('notifTitle').focus();
     }
 }
-// ==================== INVENTORY MANAGEMENT (Dynamic Recipe System) ====================
+// Inventory lives in cv2/stock.js (how orders move the stock) and cv2/stockui.js (screens).
 
-// Helper: deduct/block/release ingredient stock
-// Uses embedded recipe array in menu doc — NO subcollection reads needed
-// stock = total on-hand stock. blockedStock = reserved quantity for unpaid/pending orders.
-// legacy-block-deducted is for pending orders created by the old double-counting block logic.
-
-// Returns {field: signedQty} deltas for a given action — used for apply AND rollback
-function buildStockDelta(action, qty, isLegacy) {
-    if (action === 'block')   return { blockedStock: qty };
-    if (action === 'release') return isLegacy ? { stock: qty, blockedStock: -qty } : { blockedStock: -qty };
-    if (action === 'deduct')  return isLegacy ? { blockedStock: -qty } : { stock: -qty, blockedStock: -qty };
-    if (action === 'restore') return { stock: qty };
-    return {};
-}
-
-async function adjustIngredientStock(items, action, stockModel = 'reserved-v2') {
-    const { doc, updateDoc, increment, getDoc } = window.firebaseModules;
-
-    const usageMap = {};
-    const itemsWithoutRecipe = [];
-
-    for (const orderItem of (items || [])) {
-        let recipeSteps = null;
-        const itemId = orderItem.id || orderItem.itemId;
-        // 1st choice: recipe snapshot embedded in the order item itself (frozen at order time —
-        // guarantees release/deduct mirror exactly what was blocked, even if recipes changed since)
-        if (Array.isArray(orderItem.recipe) && orderItem.recipe.length > 0) {
-            recipeSteps = orderItem.recipe;
-        } else {
-            const menuItem = STATE.menu.find(m => m.id === itemId);
-            if (menuItem && Array.isArray(menuItem.recipe) && menuItem.recipe.length > 0) {
-                recipeSteps = menuItem.recipe;
-            } else if (itemId) {
-                // Fallback: fetch fresh from Firestore (covers stale local cache)
-                try {
-                    const mSnap = await getDoc(doc(window.db, 'menu', itemId));
-                    if (mSnap.exists() && Array.isArray(mSnap.data().recipe) && mSnap.data().recipe.length > 0) {
-                        recipeSteps = mSnap.data().recipe;
-                    }
-                } catch(e) { console.error(`Recipe fetch failed for menu/${itemId}:`, e.message); }
-            }
-        }
-
-        if (!recipeSteps) {
-            itemsWithoutRecipe.push(orderItem.name || itemId || '(unknown item)');
-            continue;
-        }
-
-        for (const step of recipeSteps) {
-            const ingId = step.ingId;
-            const recipeQty = Number(step.qty) || 0;
-            const orderQty = Number(orderItem.qty) || 0;
-            if (!ingId || recipeQty <= 0 || orderQty <= 0) {
-                console.warn(`⚠️ Invalid recipe step skipped on "${orderItem.name}":`, step);
-                continue;
-            }
-            usageMap[ingId] = (usageMap[ingId] || 0) + (recipeQty * orderQty);
-        }
-    }
-
-    // ── DIAGNOSTICS: never fail silently ──
-    if (itemsWithoutRecipe.length > 0) {
-        console.warn(`⚠️ No embedded recipe found for: ${itemsWithoutRecipe.join(', ')}. ` +
-            `Recipes must be set in Admin → Inventory → Recipe Builder (new system ignores the old menu/{id}/recipe subcollection).`);
-        if (action === 'block' && typeof showToast === 'function') {
-            showToast(`⚠️ No recipe set for: ${itemsWithoutRecipe.slice(0,2).join(', ')}${itemsWithoutRecipe.length>2?'…':''} — stock not blocked`, 'warning');
-        }
-    }
-
-    if (Object.keys(usageMap).length === 0) {
-        console.warn(`ℹ️ Stock '${action}' skipped — no valid recipe steps resolved for this order.`);
-        return false;
-    }
-
-    console.log(`📦 Stock '${action}' (${stockModel}) applying:`, usageMap);
-
-    const isLegacy = stockModel !== 'reserved-v2';
-    const entries = Object.entries(usageMap);
-
-    // Apply all updates; track which succeeded so we can roll back on partial failure
-    const results = await Promise.allSettled(entries.map(([ingId, qty]) => {
-        const deltas = buildStockDelta(action, qty, isLegacy);
-        const update = {};
-        for (const [field, d] of Object.entries(deltas)) update[field] = increment(d);
-        return updateDoc(doc(window.db, 'ingredients', ingId), update);
-    }));
-
-    const failed = [];
-    const succeeded = [];
-    results.forEach((r, i) => {
-        if (r.status === 'rejected') failed.push({ ingId: entries[i][0], qty: entries[i][1], reason: r.reason?.message || r.reason });
-        else succeeded.push({ ingId: entries[i][0], qty: entries[i][1] });
-    });
-
-    if (failed.length > 0) {
-        console.error(`❌ Stock '${action}' failed for ingredient ID(s): ` +
-            failed.map(f => `${f.ingId} (${f.reason})`).join('; ') +
-            `. If the ID looks like a name-slug (e.g. "raw_crispy_chicken"), that recipe step was saved by the old builder — remove and re-add it in Recipe Builder.`);
-
-        // Roll back the increments that DID succeed, so counters stay consistent
-        if (succeeded.length > 0) {
-            await Promise.allSettled(succeeded.map(({ ingId, qty }) => {
-                const deltas = buildStockDelta(action, qty, isLegacy);
-                const inverse = {};
-                for (const [field, d] of Object.entries(deltas)) inverse[field] = increment(-d);
-                return updateDoc(doc(window.db, 'ingredients', ingId), inverse);
-            }));
-            console.warn('↩️ Rolled back partial stock updates to keep counters consistent.');
-        }
-
-        if (typeof showToast === 'function') {
-            showToast(`⚠️ Stock ${action} failed — broken recipe link. Check Recipe Builder.`, 'error');
-        }
-        return false;
-    }
-
-    return true;
-}
-
-// Standalone wrapper functions
-async function blockIngredientStock(items) {
-    return adjustIngredientStock(items, 'block', 'reserved-v2');
-}
-async function releaseIngredientStock(items, stockModel = 'reserved-v2') {
-    return adjustIngredientStock(items, 'release', stockModel);
-}
-async function restoreIngredientStock(items) {
-    return adjustIngredientStock(items, 'restore', 'reserved-v2');
-}
-async function deductBlockedStock(items, stockModel = 'reserved-v2') {
-    return adjustIngredientStock(items, 'deduct', stockModel);
-}
-
-// ---- Admin tool: recompute blockedStock from open orders (heals drift) ----
-// Sets ABSOLUTE blockedStock per ingredient = sum of reservations in orders that are
-// still blocked (stockBlocked == true). Any orphaned blocks from deleted/old orders vanish.
-async function recalcBlockedStock() {
-    if (!confirm('Recalculate blocked quantities from open orders?\n\nThis recomputes "Blocked" for EVERY ingredient based on orders that are currently reserving stock, wiping any leftover phantom blocks from old bugs or deleted orders.')) return;
-
-    const { collection, getDocs, query, where, doc, updateDoc, getDoc } = window.firebaseModules;
-    showToast('🔧 Recalculating blocked stock…');
-
-    try {
-        // 1. All orders still holding a reservation
-        const ordersSnap = await getDocs(query(collection(window.db, 'orders'), where('stockBlocked', '==', true)));
-
-        // 2. Sum required blocked qty per ingredient
-        const blockedMap = {}; // ingId -> qty
-        for (const oDoc of ordersSnap.docs) {
-            const order = oDoc.data();
-            for (const orderItem of (order.items || [])) {
-                let recipeSteps = null;
-                if (Array.isArray(orderItem.recipe) && orderItem.recipe.length > 0) {
-                    recipeSteps = orderItem.recipe;
-                } else {
-                    const menuItem = STATE.menu.find(m => m.id === (orderItem.id || orderItem.itemId));
-                    if (menuItem && Array.isArray(menuItem.recipe)) recipeSteps = menuItem.recipe;
-                }
-                if (!recipeSteps) continue;
-                for (const step of recipeSteps) {
-                    const rq = Number(step.qty) || 0, oq = Number(orderItem.qty) || 0;
-                    if (!step.ingId || rq <= 0 || oq <= 0) continue;
-                    blockedMap[step.ingId] = (blockedMap[step.ingId] || 0) + rq * oq;
-                }
-            }
-        }
-
-        // 3. Write absolute blockedStock to EVERY ingredient (0 where no open reservation)
-        const ingSnap = await getDocs(collection(window.db, 'ingredients'));
-        let fixedCount = 0;
-        for (const iDoc of ingSnap.docs) {
-            const correct = blockedMap[iDoc.id] || 0;
-            const current = Number(iDoc.data().blockedStock) || 0;
-            if (current !== correct) {
-                await updateDoc(doc(window.db, 'ingredients', iDoc.id), { blockedStock: correct });
-                console.log(`🔧 ${iDoc.data().name}: blockedStock ${current} → ${correct}`);
-                fixedCount++;
-            }
-        }
-
-        showToast(fixedCount > 0
-            ? `✅ Fixed blocked quantity on ${fixedCount} ingredient${fixedCount !== 1 ? 's' : ''} (from ${ordersSnap.size} open order${ordersSnap.size !== 1 ? 's' : ''})`
-            : '✅ All blocked quantities already correct', 'success');
-        loadAdminIngredients();
-    } catch(e) {
-        showToast('Recalc error: ' + e.message, 'error');
-        console.error('Recalc failed:', e);
-    }
-}
-
-
-// ---- Admin: Ingredient CRUD ----
-async function loadAdminIngredients() {
-    const { collection, getDocs, query, orderBy } = window.firebaseModules;
-    const snap = await getDocs(query(collection(window.db, 'ingredients'), orderBy('name')));
-    const container = document.getElementById('adminIngredientsList');
-    if (snap.empty) {
-        container.innerHTML = '<p class="text-muted text-center">No ingredients yet. Add your first ingredient.</p>';
-        return;
-    }
-    container.innerHTML = snap.docs.map(d => {
-        const ing = d.data();
-        const blocked = ing.blockedStock || 0;
-        const available = (ing.stock || 0) - blocked;
-        const stockColor = available < 5 ? 'var(--danger)' : available < 20 ? 'var(--warning)' : 'var(--success)';
-        return `
-        <div class="card" style="background:rgba(15,39,68,0.90); margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
-            <div>
-                <div style="font-weight:bold; font-size:1rem;">${ing.name}</div>
-                <div style="font-size:0.78rem; color:var(--text-muted);">
-                    Total: <strong style="color:${stockColor}">${ing.stock || 0} ${ing.unit}</strong> &nbsp;|&nbsp;
-                    Blocked: <strong style="color:var(--warning)">${blocked} ${ing.unit}</strong> &nbsp;|&nbsp;
-                    Available: <strong style="color:${stockColor}">${available.toFixed(2)} ${ing.unit}</strong>
-                </div>
-            </div>
-            <div class="flex gap-2">
-                <button class="btn btn-warning btn-sm" onclick="editIngredient('${d.id}')">✏️</button>
-                <button class="btn btn-danger btn-sm" onclick="deleteIngredient('${d.id}')">🗑️</button>
-            </div>
-        </div>`;
-    }).join('');
-}
-
-function showAddIngredientModal() {
-    document.getElementById('ingredientModalTitle').innerText = 'Add Ingredient';
-    document.getElementById('editingIngredientId').value = '';
-    document.getElementById('ingredientName').value = '';
-    document.getElementById('ingredientStock').value = '';
-    document.getElementById('ingredientUnit').value = '';
-    document.getElementById('addIngredientModal').classList.remove('hidden');
-}
-
-async function editIngredient(id) {
-    const { doc, getDoc } = window.firebaseModules;
-    const snap = await getDoc(doc(window.db, 'ingredients', id));
-    if (!snap.exists()) return;
-    const ing = snap.data();
-    document.getElementById('ingredientModalTitle').innerText = 'Edit Ingredient';
-    document.getElementById('editingIngredientId').value = id;
-    document.getElementById('ingredientName').value = ing.name;
-    document.getElementById('ingredientStock').value = ing.stock || 0;
-    document.getElementById('ingredientUnit').value = ing.unit || '';
-    document.getElementById('addIngredientModal').classList.remove('hidden');
-}
-
-async function saveIngredient() {
-    const id = document.getElementById('editingIngredientId').value;
-    const name = document.getElementById('ingredientName').value.trim();
-    const stock = parseFloat(document.getElementById('ingredientStock').value) || 0;
-    const unit = document.getElementById('ingredientUnit').value.trim();
-
-    if (!name) return showToast('Please enter ingredient name', 'error');
-
-    const { collection, addDoc, doc, updateDoc } = window.firebaseModules;
-    try {
-        if (id) {
-            await updateDoc(doc(window.db, 'ingredients', id), { name, stock, unit });
-        } else {
-            await addDoc(collection(window.db, 'ingredients'), { name, stock, unit, blockedStock: 0 });
-        }
-        document.getElementById('addIngredientModal').classList.add('hidden');
-        showToast('Ingredient saved!');
-        loadAdminIngredients();
-        loadRecipeIngredientDropdown(); // keep recipe dropdown in sync
-    } catch(e) { showToast('Error: ' + e.message, 'error'); }
-}
-
-async function deleteIngredient(id) {
-    if (!confirm('Delete this ingredient?')) return;
-    const { doc, deleteDoc } = window.firebaseModules;
-    try {
-        await deleteDoc(doc(window.db, 'ingredients', id));
-        showToast('Ingredient deleted');
-        loadAdminIngredients();
-    } catch(e) { showToast('Error: ' + e.message, 'error'); }
-}
-
-// ---- Admin: Dynamic Recipe Builder ----
-
-function loadRecipeItemDropdown() {
-    const sel = document.getElementById('recipeItemSelect');
-    if (!sel) return;
-    sel.innerHTML = '<option value="">-- Select a menu item --</option>' +
-        STATE.menu.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
-}
-
-// Populate ingredient dropdown from Firestore — called when tab opens or after saving a new ingredient
-// Global cache of ingredients: { docId: { name, unit } } — used for link validation & migration
-let INGREDIENTS_CACHE = {};
-
-async function loadRecipeIngredientDropdown() {
-    const { collection, getDocs, query, orderBy } = window.firebaseModules;
-    try {
-        const snap = await getDocs(query(collection(window.db, 'ingredients'), orderBy('name')));
-        INGREDIENTS_CACHE = {};
-        snap.forEach(d => { INGREDIENTS_CACHE[d.id] = { name: d.data().name, unit: d.data().unit || '' }; });
-
-        const sel = document.getElementById('recipeIngSelect');
-        if (!sel) return;
-        // Store unit as data-attribute on each option for auto-fill
-        sel.innerHTML = '<option value="">-- Select ingredient --</option>' +
-            snap.docs.map(d => {
-                const ing = d.data();
-                return `<option value="${d.id}" data-unit="${ing.unit || ''}" data-name="${ing.name}">${ing.name} (${ing.unit || '—'})</option>`;
-            }).join('');
-    } catch(e) { console.error('Failed to load ingredient dropdown:', e); }
-}
-
-// Auto-fill unit when ingredient is selected
-function onRecipeIngChange(sel) {
-    const opt = sel.options[sel.selectedIndex];
-    const unit = opt ? (opt.dataset.unit || '') : '';
-    document.getElementById('recipeAddUnit').value = unit;
-}
-
-async function loadItemRecipe(itemId) {
-    const sec = document.getElementById('recipeSection');
-    if (!itemId) { sec.classList.add('hidden'); return; }
-    sec.classList.remove('hidden');
-
-    const { doc, getDoc } = window.firebaseModules;
-    let recipe = [];
-    try {
-        const snap = await getDoc(doc(window.db, 'menu', itemId));
-        if (snap.exists()) {
-            recipe = snap.data().recipe || [];
-        }
-    } catch(e) { showToast('Error loading recipe: ' + e.message, 'error'); return; }
-
-    const container = document.getElementById('recipeIngredientsList');
-    if (recipe.length === 0) {
-        container.innerHTML = `
-            <div style="background:rgba(0,212,255,0.05); border:1px dashed rgba(0,212,255,0.2); border-radius:8px; padding:12px; text-align:center;">
-                <div style="font-size:1.5rem; margin-bottom:6px;">📋</div>
-                <div style="color:var(--text-muted); font-size:0.85rem;">No recipe steps yet. Add the first prep step below.</div>
-            </div>`;
-        return;
-    }
-
-    const stationEmoji = { 'Fryer':'🔥', 'Pizza Oven':'🍕', 'Beverage':'🥤', 'Assembly':'🥗', 'Grill':'🍖', 'Tandoor':'🫓' };
-    const cacheReady = Object.keys(INGREDIENTS_CACHE).length > 0;
-    container.innerHTML = recipe.map((step, idx) => {
-        // Detect steps whose ingId doesn't match any ingredient document (e.g. old slug-based steps)
-        const broken = cacheReady && !INGREDIENTS_CACHE[step.ingId];
-        const brokenBadge = broken
-            ? `<span style="background:rgba(255,82,82,0.18); color:var(--danger); border:1px solid rgba(255,82,82,0.4); padding:2px 8px; border-radius:6px; font-size:0.68rem; font-weight:800; margin-left:8px;">⚠️ NOT LINKED — remove &amp; re-add</span>`
-            : '';
-        return `
-        <div style="display:flex; justify-content:space-between; align-items:center;
-                    background:rgba(15,39,68,0.90); padding:10px 12px; border-radius:8px; margin-bottom:6px;
-                    border-left:3px solid ${broken ? 'var(--danger)' : 'var(--primary)'};">
-            <div>
-                <div style="font-weight:700; font-size:0.9rem;">${step.name}${brokenBadge}</div>
-                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
-                    <span style="color:var(--primary); font-weight:700;">${step.qty} ${step.unit}</span>
-                    &nbsp;·&nbsp;
-                    <span style="color:var(--warning);">${stationEmoji[step.station] || '🏭'} ${step.station}</span>
-                    &nbsp;·&nbsp;
-                    <span style="opacity:0.8;">${step.action}</span>
-                </div>
-            </div>
-            <button class="btn btn-danger btn-sm" onclick="removeRecipeStep('${itemId}', ${idx})" style="padding:4px 8px; font-size:0.8rem;">🗑️</button>
-        </div>`;
-    }).join('');
-}
-
-async function addRecipeStep() {
-    const itemId  = document.getElementById('recipeItemSelect').value;
-    const ingSel  = document.getElementById('recipeIngSelect');
-    const ingId   = ingSel.value;  // Firestore document ID — reliable, no slug needed
-    const ingName = ingSel.options[ingSel.selectedIndex]?.dataset?.name || '';
-    const qty     = parseFloat(document.getElementById('recipeAddQty').value);
-    const unit    = document.getElementById('recipeAddUnit').value.trim();
-    const station = document.getElementById('recipeStation').value;
-    const action  = document.getElementById('recipeAction').value;
-
-    if (!itemId) return showToast('Select a menu item first', 'error');
-    if (!ingId)  return showToast('Select an ingredient', 'error');
-    if (!qty || qty <= 0) return showToast('Enter a valid quantity', 'error');
-    if (!unit)   return showToast('Unit is required', 'error');
-
-    const newStep = { ingId, name: ingName, qty, unit, station, action };
-
-    const { doc, updateDoc, arrayUnion } = window.firebaseModules;
-    try {
-        await updateDoc(doc(window.db, 'menu', itemId), { recipe: arrayUnion(newStep) });
-
-        // Update local STATE.menu cache
-        const menuItem = STATE.menu.find(m => m.id === itemId);
-        if (menuItem) {
-            if (!Array.isArray(menuItem.recipe)) menuItem.recipe = [];
-            menuItem.recipe.push(newStep);
-        }
-
-        showToast('✅ Step added to recipe!');
-        ingSel.value = '';
-        document.getElementById('recipeAddQty').value  = '';
-        document.getElementById('recipeAddUnit').value = '';
-        loadItemRecipe(itemId);
-    } catch(e) { showToast('Error: ' + e.message, 'error'); }
-}
-
-async function removeRecipeStep(itemId, stepIndex) {
-    if (!confirm('Remove this prep step from the recipe?')) return;
-
-    const { doc, updateDoc, getDoc } = window.firebaseModules;
-    try {
-        const snap = await getDoc(doc(window.db, 'menu', itemId));
-        if (!snap.exists()) return;
-        const recipe = snap.data().recipe || [];
-        recipe.splice(stepIndex, 1);
-        await updateDoc(doc(window.db, 'menu', itemId), { recipe });
-
-        // Update local STATE.menu cache
-        const menuItem = STATE.menu.find(m => m.id === itemId);
-        if (menuItem && Array.isArray(menuItem.recipe)) {
-            menuItem.recipe.splice(stepIndex, 1);
-        }
-
-        showToast('Step removed');
-        loadItemRecipe(itemId);
-    } catch(e) { showToast('Error: ' + e.message, 'error'); }
-}
-
-// ---- One-time migration: old subcollection recipes → embedded recipe array ----
-// The old system stored recipes at menu/{itemId}/recipe/{ingredientDocId} with {qty, unit}.
-// The new system reads ONLY the embedded 'recipe' array on the menu document.
-// This imports the old data, defaulting station/action — review each item afterwards.
-async function migrateLegacyRecipes() {
-    if (!confirm('Import recipes from the OLD system (menu subcollections) into the new Recipe Builder?\n\n• Items that already have new recipes are skipped\n• Imported steps default to Station: Assembly, Action: Prepare — review and adjust them after import')) return;
-
-    const { collection, getDocs, doc, updateDoc } = window.firebaseModules;
-
-    // Make sure ingredient names are available for mapping
-    if (Object.keys(INGREDIENTS_CACHE).length === 0) await loadRecipeIngredientDropdown();
-
-    let migrated = 0, skippedHasNew = 0, skippedEmpty = 0, brokenLinks = 0;
-    showToast('♻️ Scanning old recipes…');
-
-    try {
-        for (const item of STATE.menu) {
-            // Don't overwrite items already configured in the new system
-            if (Array.isArray(item.recipe) && item.recipe.length > 0) { skippedHasNew++; continue; }
-
-            const legacySnap = await getDocs(collection(window.db, `menu/${item.id}/recipe`));
-            if (legacySnap.empty) { skippedEmpty++; continue; }
-
-            const steps = [];
-            legacySnap.forEach(d => {
-                const r = d.data();
-                const ing = INGREDIENTS_CACHE[d.id]; // old subcollection doc ID = ingredient doc ID
-                if (!ing) { brokenLinks++; console.warn(`Skipping legacy step on "${item.name}": ingredient doc '${d.id}' no longer exists`); return; }
-                steps.push({
-                    ingId: d.id,
-                    name: ing.name,
-                    qty: Number(r.qty) || 0,
-                    unit: r.unit || ing.unit || 'pcs',
-                    station: 'Assembly',   // default — adjust per item after import
-                    action: 'Prepare'      // default — adjust per item after import
-                });
-            });
-
-            if (steps.length === 0) { skippedEmpty++; continue; }
-
-            await updateDoc(doc(window.db, 'menu', item.id), { recipe: steps });
-            const local = STATE.menu.find(m => m.id === item.id);
-            if (local) local.recipe = steps;
-            migrated++;
-        }
-
-        let msg = `✅ Imported recipes for ${migrated} item${migrated !== 1 ? 's' : ''}.`;
-        if (skippedHasNew) msg += ` ${skippedHasNew} already had new recipes.`;
-        if (brokenLinks)   msg += ` ${brokenLinks} old step(s) skipped (ingredient deleted).`;
-        showToast(msg, migrated > 0 ? 'success' : 'warning');
-        console.log(`♻️ Migration done — migrated: ${migrated}, already-new: ${skippedHasNew}, no-old-data: ${skippedEmpty}, broken: ${brokenLinks}`);
-        console.log('👉 Next: open each migrated item in the Recipe Builder and set the correct Station (Fryer/Pizza Oven/…) and Action (Fry/Bake/…) — imports default to Assembly/Prepare.');
-
-        // Refresh the builder view if an item is selected
-        const sel = document.getElementById('recipeItemSelect');
-        if (sel && sel.value) loadItemRecipe(sel.value);
-    } catch(e) {
-        showToast('Migration error: ' + e.message, 'error');
-        console.error('Migration failed:', e);
-    }
-}
-
-// ---- Outlet: Stock View ----
-async function loadStockView() {
-    const { collection, getDocs, query, orderBy } = window.firebaseModules;
-    const container = document.getElementById('outletStockList');
-    container.innerHTML = '<p class="text-muted text-center">Loading...</p>';
-    
-    try {
-        const snap = await getDocs(query(collection(window.db, 'ingredients'), orderBy('name')));
-        if (snap.empty) {
-            container.innerHTML = '<p class="text-muted text-center">No ingredients set up. Ask admin to add ingredients.</p>';
-            return;
-        }
-        container.innerHTML = snap.docs.map(d => {
-            const ing = d.data();
-            const blocked = ing.blockedStock || 0;
-            const available = (ing.stock || 0) - blocked;
-            const stockColor = available < 5 ? 'var(--danger)' : available < 20 ? 'var(--warning)' : 'var(--success)';
-            return `
-            <div class="card" style="background:rgba(15,39,68,0.90); margin-bottom:10px;">
-                <div class="flex justify-between items-center" style="margin-bottom:8px;">
-                    <div>
-                        <div style="font-weight:bold;">${ing.name}</div>
-                        <div style="font-size:0.75rem; color:var(--text-muted);">Blocked (orders): ${blocked} ${ing.unit}</div>
-                    </div>
-                    <div style="text-align:right;">
-                        <div style="font-weight:bold; font-size:1.2rem; color:${stockColor};">${(ing.stock || 0)} ${ing.unit}</div>
-                        <div style="font-size:0.7rem; color:var(--text-muted);">Total Stock</div>
-                    </div>
-                </div>
-                <div class="flex gap-2" style="margin-top:8px;">
-                    <input type="number" id="stockEdit_${d.id}" class="input" value="${ing.stock || 0}" style="margin:0; flex:1;" step="0.01" min="0">
-                    <button class="btn btn-primary btn-sm" onclick="saveOutletStock('${d.id}', '${ing.unit}')">Update</button>
-                </div>
-            </div>`;
-        }).join('');
-    } catch(e) { 
-        container.innerHTML = `<p class="text-danger text-center">Error: ${e.message}</p>`; 
-    }
-}
-
-async function saveOutletStock(ingId, unit) {
-    const newStock = parseFloat(document.getElementById(`stockEdit_${ingId}`).value);
-    if (isNaN(newStock) || newStock < 0) return showToast('Invalid stock value', 'error');
-    
-    const { doc, getDoc, updateDoc } = window.firebaseModules;
-    try {
-        const ingRef = doc(window.db, 'ingredients', ingId);
-        const snap = await getDoc(ingRef);
-        const blocked = snap.exists() ? (Number(snap.data().blockedStock) || 0) : 0;
-        if (newStock < blocked) {
-            return showToast(`Stock cannot be less than blocked quantity (${blocked} ${unit})`, 'error');
-        }
-        await updateDoc(ingRef, { stock: newStock });
-        showToast('Stock updated!');
-        loadStockView();
-    } catch(e) { showToast('Error: ' + e.message, 'error'); }
-}
-
-// ==================== END INVENTORY ====================
 
 // --- NEW REPORT FUNCTION ---
 async function loadActiveUsersReport() {
@@ -8863,8 +8090,8 @@ async function loadActiveUsersReport() {
 </div>
 
 <script>window.CV2_OUTLET = { deliveryTime: '12:30 PM - 9:30 PM' };</script>
-<script src="cv2/boot.js"></script>
+<script src="cv2/stock.js"></script><script src="cv2/boot.js"></script>
 <script src="cv2/rider.js" defer></script><script src="cv2/cv2.js" defer></script>
-<script src="cv2/delivery.js" defer></script><script src="cv2/bills.js" defer></script>
+<script src="cv2/delivery.js" defer></script><script src="cv2/bills.js" defer></script><script src="cv2/stockui.js" defer></script>
 </body>
 </html>
