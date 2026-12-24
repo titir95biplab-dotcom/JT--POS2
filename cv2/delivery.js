@@ -66,6 +66,8 @@
 .jtd-chips button.on{background:#00d4ff;color:#002;border-color:#00d4ff}
 .jtd-m input{width:100%;padding:10px;border-radius:10px;border:1px solid #2b4a6f;background:#0a1626;color:#fff;margin-bottom:12px;font-size:1rem}
 .jtd-m .row{display:flex;gap:8px}.jtd-m .row button{flex:1;border:0;border-radius:10px;padding:12px;font-weight:800;cursor:pointer}
+/* while a bill is being finished the reminders wait (the sound still comes): they used to lie over the Cash / Online buttons */
+body:has(#paymentModal:not(.hidden) #paymentInputSection:not(.hidden)) #jtdPop,body:has(#jtbOv) #jtdPop{display:none!important}
 #jtdPop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2900;display:none;flex-direction:column;gap:10px;width:min(420px,calc(100% - 24px));pointer-events:none}
 .jtd-pop{pointer-events:auto;display:flex;gap:12px;background:#fff;color:#1d1426;border-radius:16px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);border-left:6px solid #ffb703;animation:jtdIn .25s ease-out}
 .jtd-pop.urgent{border-left-color:#ff3b30;animation:jtdIn .25s ease-out,jtdPulse 1.4s ease-in-out infinite}

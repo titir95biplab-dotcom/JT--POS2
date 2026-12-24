@@ -327,7 +327,7 @@
 
   /* ---------- cart ---------- */
   function openCart() {
-    const type = STATE.custOrderType || 'dine-in', s = sub(), info = window.deliveryInfoFor(s, type), L = loc(), editing = !!STATE.custEditingOrderId;
+    const type = STATE.custOrderType, s = sub(), info = window.deliveryInfoFor(s, type), L = loc(), editing = !!STATE.custEditingOrderId;
     const cart = STATE.custCart || [];
     if (!cart.length) { closeSheets(); return; }
     let locBox = '';
@@ -337,24 +337,29 @@
     }
     const freeBox = (type === 'delivery' && info.configured && info.minValue > 0) ? `<div class="box"><b>${info.free ? '🎉 Yay! FREE home delivery on this order' : `Add ₹${info.shortBy} more for FREE home delivery`}</b><div class="prog"><i style="width:${Math.min(100, s / info.minValue * 100)}%"></i></div></div>` : '';
     const cap = window.custRedeemCap ? custRedeemCap() : 0;
-    const redeem = (type !== 'delivery' && cap > 0 && !editing) ? `<div class="box"><b>🎁 Use bonus points</b><div class="note">You can use up to ${cap} points (₹${cap}) — final amount is confirmed at the counter.</div>
+    const redeem = (type === 'dine-in' && cap > 0 && !editing) ? `<div class="box"><b>🎁 Use bonus points</b><div class="note">You can use up to ${cap} points (₹${cap}) — final amount is confirmed at the counter.</div>
       <input class="in-input" type="number" min="0" max="${cap}" value="${STATE.custRedeem || ''}" placeholder="0" oninput="STATE.custRedeem=Math.max(0,Math.min(${cap},parseInt(this.value)||0))"></div>` : '';
     const fx = typeof fixedPriceNames === 'function' ? fixedPriceNames(cart) : '', fixed = fx ? `<p class="note" style="margin:-4px 0 12px">🔒 ${esc(fx)}: fixed price, no coupon or bonus points on this item.</p>` : '';
     const total = s + info.charge;
     $('#cv2 [data-s=cart] .in').innerHTML = `<h3>${editing ? 'Edit your order' : 'Your order'} <button class="x" data-close>✕</button></h3>
       ${editing ? '<div class="edit">✏️ You are editing an order that the outlet has not accepted yet.</div>' : ''}
-      <div class="seg"><button class="${type === 'delivery' ? 'on' : ''}" data-act="type" data-v="delivery">🛵 Home delivery</button><button class="${type !== 'delivery' ? 'on' : ''}" data-act="type" data-v="dine-in">🍽️ Dine-in / Takeaway</button></div>
+      ${type ? '' : '<p class="segq">How do you want this order?</p>'}
+      <div class="seg ${type ? '' : 'ask'}"><button class="${type === 'delivery' ? 'on' : ''}" data-act="type" data-v="delivery">🛵 Home delivery</button><button class="${type === 'dine-in' ? 'on' : ''}" data-act="type" data-v="dine-in">🍽️ Dine-in / Takeaway</button></div>
       ${locBox}
       <div class="box">${cart.map(i => `<div class="ci"><span class="nm">${vg(i)}${esc(i.name)}<div class="note">₹${i.price} × ${i.qty} = ₹${i.price * i.qty}</div></span>${ctl(i)}</div>`).join('')}</div>
       ${fixed}${freeBox}${redeem}
-      <div class="box bill"><div><span>Item total</span><span>₹${s}</span></div>${type === 'delivery' ? `<div><span>Delivery fee</span><span>${info.free ? `<s>₹${Number(S().deliveryCharge) || 0}</s> <b style="color:#1f9d55">FREE</b>` : (info.charge ? '₹' + info.charge : '<b style="color:#1f9d55">FREE</b>')}</span></div>` : ''}<div class="tot"><span>To pay</span><span>₹${total}</span></div></div>
+      <div class="box bill"><div><span>Item total</span><span>₹${s}</span></div>${type === 'delivery' ? `<div><span>Delivery fee</span><span>${info.free ? `<s>₹${Number(S().deliveryCharge) || 0}</s> <b style="color:#1f9d55">FREE</b>` : (info.charge ? '₹' + info.charge : '<b style="color:#1f9d55">FREE</b>')}</span></div>` : ''}${type ? `<div class="tot"><span>To pay</span><span>₹${total}</span></div>` : ''}</div>
       ${type === 'delivery' ? '<p class="note" style="margin:-4px 0 12px">After you place the order, WhatsApp opens with your order & location. The outlet will send the payment QR there.</p>' : ''}
-      ${editing ? `<button class="cta" data-act="update">Update order</button><button class="cta ghost" data-act="cancelEdit">Cancel editing</button>` : `<button class="cta" data-act="place">Place order · ₹${total}</button>`}`;
+      ${editing ? `<button class="cta" data-act="update">Update order</button><button class="cta ghost" data-act="cancelEdit">Cancel editing</button>` : `<button class="cta ${type ? '' : 'wait'}" data-act="place">${type ? `Place order · ₹${total}` : 'Choose delivery or dine-in'}</button>`}`;
     $('#cv2 [data-s=cart]').classList.add('on');
   }
   async function place() {
-    const type = STATE.custOrderType || 'dine-in';
+    const type = STATE.custOrderType;
     if (S().isOpen === false) return toast('Outlet is closed right now');
+    if (!type) {   // never decided for the customer: dine-in used to be preselected and delivery orders came in as dine-in
+      const g = $('#cv2 [data-s=cart] .seg'); g.scrollIntoView({ behavior: 'smooth', block: 'center' }); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+      return toast('Choose Home delivery or Dine-in first');
+    }
     if (type === 'delivery') {
       const L = loc(); if (!L) { toast('Please set your delivery location'); return openLoc(); }
       const o = outletLL(); if (o && km(o, [L.lat, L.lng]) > radiusKm()) return toast(`Sorry, we deliver within ${radiusKm()} km only. Please call the outlet.`);
@@ -517,8 +522,7 @@
     const menu = items(); let added = 0, missing = 0;
     (o.items || []).forEach(i => { const m = menu.find(x => x.id === i.id); if (!m) { missing++; return; } for (let k = 0; k < (i.qty || 1); k++) window.addToCart(m.id); added++; });
     if (!added) return toast('These items are not on the menu now');
-    window.setCustOrderType(o.orderType === 'delivery' ? 'delivery' : 'dine-in');
-    tab('home'); openCart(); if (missing) toast(`${missing} item(s) are not available now`);
+    tab('home'); openCart();   // delivery or dine-in is asked again if (missing) toast(`${missing} item(s) are not available now`);
   }
 
   /* ---------- rewards ---------- */

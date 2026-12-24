@@ -995,6 +995,7 @@ async function trackUserActivity(phone) {
                 <option value="all">All orders</option>
                 <option value="delivery">🚚 Delivery only</option>
                 <option value="dine-in">🍽️ Dine-in only</option>
+                <option value="void">🚫 Void only</option>
             </select>
         </div>
         <button class="btn btn-primary w-full" onclick="searchHistory()">🔍 Search History</button>
@@ -1211,8 +1212,8 @@ async function trackUserActivity(phone) {
                     </div>
                     <div style="margin-top: 8px;">
                         <label class="text-muted" style="font-size:0.75rem; display:block; margin-bottom:5px;">Order Type</label>
-                        <div class="flex gap-2">
-                            <button id="btnTypeDineIn" class="btn btn-sm btn-primary w-full" onclick="setOrderType('dine-in')">🍽️ Dine-in</button>
+                        <div id="posTypeBox" class="flex gap-2 jt-pick jt-ask">
+                            <button id="btnTypeDineIn" class="btn btn-sm btn-secondary w-full" onclick="setOrderType('dine-in')">🍽️ Dine-in</button>
                             <button id="btnTypeDelivery" class="btn btn-sm btn-secondary w-full" onclick="setOrderType('delivery')">🚚 Delivery</button>
                         </div>
                     </div>
@@ -1413,7 +1414,7 @@ async function trackUserActivity(phone) {
                         <h3>My Cart</h3>
                         <div id="custEditBanner" class="hidden" style="background:rgba(255,193,7,0.15); border:1px solid var(--warning); color:var(--warning); padding:6px 10px; border-radius:6px; font-size:0.8rem; margin:6px 0;">✏️ Editing your pending order — update before it's accepted.</div>
                         <div class="flex gap-2" style="margin:8px 0;">
-                            <button id="custTypeDineIn" class="btn btn-sm w-full btn-primary" onclick="setCustOrderType('dine-in')">🍽️ Dine-in</button>
+                            <button id="custTypeDineIn" class="btn btn-sm w-full btn-secondary" onclick="setCustOrderType('dine-in')">🍽️ Dine-in</button>
                             <button id="custTypeDelivery" class="btn btn-sm w-full btn-secondary" onclick="setCustOrderType('delivery')">🚚 Delivery</button>
                         </div>
                         <div id="custBonusBox" class="hidden" style="background:rgba(0,229,160,0.08); border:1px solid rgba(0,229,160,0.35); border-radius:8px; padding:8px 10px; margin:8px 0;">
@@ -1476,13 +1477,13 @@ async function trackUserActivity(phone) {
                 </div>
 
                 <div style="margin-bottom: 15px; padding-top: 10px; border-top: 1px solid rgba(0,212,255,0.15);">
-                    <label class="text-muted" style="font-size: 0.9rem; display: block; margin-bottom: 8px;">Payment Mode</label>
-                    <div class="flex gap-2" style="margin-bottom: 10px;">
-                        <button id="btnModeCash" class="btn btn-sm btn-primary w-full" onclick="setPaymentMode('Cash')">💵 Cash</button>
+                    <label class="text-muted" style="font-size: 0.9rem; display: block; margin-bottom: 8px;">How did the customer pay?</label>
+                    <div id="payModeBox" class="flex gap-2 jt-pick jt-ask" style="margin-bottom: 10px;">
+                        <button id="btnModeCash" class="btn btn-sm btn-secondary w-full" onclick="setPaymentMode('Cash')">💵 Cash</button>
                         <button id="btnModeOnline" class="btn btn-sm btn-secondary w-full" onclick="setPaymentMode('Online')">📱 Online</button>
                         <button id="btnModePartial" class="btn btn-sm btn-secondary w-full" onclick="setPaymentMode('Partial')">💳 Both</button>
                     </div>
-                    <input type="hidden" id="paymentModeInput" value="Cash">
+                    <input type="hidden" id="paymentModeInput" value="">
                     
                     <!-- Partial Payment Breakdown -->
                     <div id="partialPaymentSection" class="hidden" style="background: rgba(15,39,68,0.90); padding: 10px; border-radius: 8px; margin-top: 10px;">
@@ -1518,7 +1519,7 @@ async function trackUserActivity(phone) {
 
                 <div class="flex gap-2">
                     <button class="btn btn-secondary w-full" onclick="closePaymentModal()">Cancel</button>
-                    <button class="btn btn-success w-full" onclick="processPayment()">Confirm & Pay</button>
+                    <button id="btnConfirmPay" class="btn btn-success w-full" onclick="processPayment()">Confirm & Pay</button>
                 </div>
             </div>
 
@@ -1594,8 +1595,8 @@ async function trackUserActivity(phone) {
             orders: [],
             editingOrderId: null,
             kitchenLockedItems: [], // items locked by kitchen (cannot reduce/remove)
-            orderType: 'dine-in', // 'dine-in' | 'delivery' — set when taking an order
-            custOrderType: 'dine-in', // customer panel order type
+            orderType: '', // '' until staff choose | 'dine-in' | 'delivery' — a preselected type is how delivery orders got taken as dine-in
+            custOrderType: '',    // customer's order type, '' until the customer chooses
             custRedeem: 0,        // bonus points the customer asked to spend (dine-in only)
             custAvailPoints: 0,   // customer's live, non-expired point balance
             custEditingOrderId: null, // id of the customer's own 'requested' order being edited
@@ -1730,11 +1731,12 @@ function updateOrderTypeButtons() {
     const btnDine = document.getElementById('btnTypeDineIn');
     const btnDelivery = document.getElementById('btnTypeDelivery');
     if (!btnDine || !btnDelivery) return;
-    const isDelivery = STATE.orderType === 'delivery';
-    btnDine.classList.toggle('btn-primary', !isDelivery);
-    btnDine.classList.toggle('btn-secondary', isDelivery);
+    const isDelivery = STATE.orderType === 'delivery', isDine = STATE.orderType === 'dine-in';
+    btnDine.classList.toggle('btn-primary', isDine);
+    btnDine.classList.toggle('btn-secondary', !isDine);
     btnDelivery.classList.toggle('btn-primary', isDelivery);
     btnDelivery.classList.toggle('btn-secondary', !isDelivery);
+    document.getElementById('posTypeBox').classList.toggle('jt-ask', !STATE.orderType);
 }
 
 // Move one unit of an item between dine-in and parcel (dine-in orders only).
@@ -1781,7 +1783,7 @@ function updateCustOrderTypeButtons() {
     const v = document.getElementById('custTypeDelivery');
     if (!d || !v) return;
     const isDelivery = STATE.custOrderType === 'delivery';
-    d.className = 'btn btn-sm w-full ' + (isDelivery ? 'btn-secondary' : 'btn-primary');
+    d.className = 'btn btn-sm w-full ' + (STATE.custOrderType === 'dine-in' ? 'btn-primary' : 'btn-secondary');
     v.className = 'btn btn-sm w-full ' + (isDelivery ? 'btn-primary' : 'btn-secondary');
 }
 
@@ -2113,7 +2115,7 @@ function renderAdminStaffList() {
 
 // ── CASH SALES (auto from completed orders) ──
 // Sum of cashAmount across orders completed on the given local date.
-async function computeCashSalesForDate(dateStr) {
+async function computeCashSalesForDate(dateStr, all) {   // all: pass an array to also get the day's orders
     const { collection, query, where, getDocs } = window.firebaseModules;
     const start = new Date(dateStr + 'T00:00:00');
     const end = new Date(dateStr + 'T23:59:59.999');
@@ -2123,6 +2125,7 @@ async function computeCashSalesForDate(dateStr) {
     let cash = 0;
     snap.forEach(d => {
         const o = d.data();
+        if (all) all.push(o);
         if (o.status !== 'completed') return;
         // cashAmount is recorded for every completed order (0 for online)
         if (typeof o.cashAmount === 'number') cash += o.cashAmount;
@@ -2301,11 +2304,13 @@ async function loadCashReport() {
             else if (e.type === 'out') { expenseTotal += (e.amount || 0); expenses.push(e); }
         });
 
-        const cashSales = await computeCashSalesForDate(date);
+        const dayOrders = [], cashSales = await computeCashSalesForDate(date, dayOrders);
         const expected = opening + cashSales + cashInTotal - expenseTotal;
 
         const checksSnap = await getDocs(query(collection(window.db, 'cashChecks'), where('date', '==', date)));
         const checks = checksSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+        // a bill corrected after the count moves what the box should have held at that count
+        if (window.JTBills) checks.forEach(c => { c.fix = JTBills.cashFix(dayOrders, tsMillis(c.createdAt)); c.expected += c.fix; c.diff -= c.fix; });
 
         sum.innerHTML = `
             <div class="flex justify-between" style="font-size:0.9rem; margin-bottom:6px;"><span class="text-muted">Opening Balance</span><span>₹${opening}</span></div>
@@ -2336,7 +2341,7 @@ async function loadCashReport() {
                 const label = c.diff === 0 ? 'MATCH' : (c.diff < 0 ? `SHORT ₹${Math.abs(c.diff)}` : `EXCESS ₹${c.diff}`);
                 return `
                 <div class="flex justify-between" style="padding:7px 10px; border:1px solid var(--border, rgba(255,255,255,0.1)); border-radius:8px; margin-bottom:5px; font-size:0.85rem;">
-                    <span>Counted ₹${c.counted} / Expected ₹${c.expected} <span class="text-muted">(${fmtClock(tsMillis(c.createdAt))}${c.staffName ? ' · ' + escAttr(c.staffName) : ''})</span></span>
+                    <span>Counted ₹${c.counted} / Expected ₹${c.expected}${c.fix ? ' <span style="color:var(--warning);">🔁 after bill correction</span>' : ''} <span class="text-muted">(${fmtClock(tsMillis(c.createdAt))}${c.staffName ? ' · ' + escAttr(c.staffName) : ''})</span></span>
                     <strong style="color:${color};">${label}</strong>
                 </div>`; }).join('')
             : '<p class="text-muted" style="font-size:0.85rem;">No reconciliation checks.</p>';
@@ -2530,6 +2535,13 @@ async function runDailyAudit() {
             if (s.exists()) saved = s.data();
         } catch (e) { /* no saved audit yet */ }
 
+        // Bills corrected after this audit was saved: the verified figures follow them (cv2/bills.js)
+        if (saved && saved.final && window.JTBills) {
+            saved = JTBills.auditNow(saved, auto);
+            if (saved.moved.length) warnings.unshift(`Bills were changed after this audit was saved: ${saved.moved.join(', ')}. The figures below already follow the bills. Check them and save again.`);
+            if (saved.kept.length) warnings.unshift(`Bills were changed after this audit was saved: ${saved.kept.join('; ')}. Check which one is right.`);
+        }
+
         AUDIT_STATE = { date, auto, expenses, saved, warnings };
 
         // System column
@@ -2686,9 +2698,12 @@ function openSavedAudit(date) {
 
 async function _fetchSavedAudits(from, to) {
     const { collection, query, where, getDocs } = window.firebaseModules;
-    const snap = await getDocs(query(collection(window.db, 'dailyAudits'),
-        where('date', '>=', from), where('date', '<=', to)));
-    return snap.docs.map(d => d.data()).sort((a, b) => b.date.localeCompare(a.date));
+    const [snap, live] = await Promise.all([
+        getDocs(query(collection(window.db, 'dailyAudits'), where('date', '>=', from), where('date', '<=', to))),
+        window.JTBills ? JTBills.dayTotals(from, to).catch(e => { console.warn('Audit totals:', e.message); return null; }) : null
+    ]);
+    // a payment changed or an order voided after the audit was saved shows here too, not only when that day is opened
+    return snap.docs.map(d => d.data()).map(a => live ? JTBills.auditNow(a, live[a.date]) : a).sort((a, b) => b.date.localeCompare(a.date));
 }
 
 async function loadSavedAudits() {
@@ -2727,6 +2742,8 @@ async function loadSavedAudits() {
                     <div class="text-muted" style="font-size:0.74rem; margin-top:4px;">
                         Expected ${_inr(a.expectedClosing)} · counted ${_inr(a.final ? a.final.countedClosing : 0)} · sales ${_inr(a.final ? a.final.totalSales : 0)} (online ${_inr(a.final ? a.final.onlineSales : 0)})
                     </div>
+                    ${(a.moved || []).length ? `<div style="font-size:0.74rem; margin-top:3px; color:var(--warning);">🔁 Changed after saving: ${a.moved.join(', ')}</div>` : ''}
+                    ${(a.kept || []).length ? `<div style="font-size:0.74rem; margin-top:3px; color:var(--warning);">⚠️ ${a.kept.join('; ')}</div>` : ''}
                     ${a.note ? `<div class="text-muted" style="font-size:0.74rem; margin-top:3px;">📝 ${escAttr(a.note)}</div>` : ''}
                 </div>`;
         }).join('');
@@ -2821,7 +2838,7 @@ async function exportAuditRangeExcel() {
             const f = a.final || {};
             rows.push([a.date, f.opening || 0, f.totalSales || 0, f.onlineSales || 0, f.cashSales || 0,
                 f.manualCashIn || 0, f.cashExpenses || 0, a.expectedClosing || 0, f.countedClosing || 0,
-                a.variance || 0, (a.status || '').toUpperCase(), a.note || '']);
+                a.variance || 0, (a.status || '').toUpperCase(), [a.note, (a.moved || []).length ? 'Changed after saving: ' + a.moved.join(', ') : '', (a.kept || []).join('; ')].filter(Boolean).join(' | ')]);
             tot.opening += f.opening || 0; tot.totalSales += f.totalSales || 0;
             tot.onlineSales += f.onlineSales || 0; tot.cashSales += f.cashSales || 0;
             tot.manualCashIn += f.manualCashIn || 0; tot.cashExpenses += f.cashExpenses || 0;
@@ -3046,24 +3063,31 @@ async function _buildCashHistory(from, to) {
         const c = doc.data();
         if (!c.date) return;
         const b = day(c.date);
+        if (b.countedAt > tsMillis(c.createdAt)) return;
         b.counted = c.counted;         // latest check for that day wins
         b.diff = c.diff;
+        b.countedAt = tsMillis(c.createdAt);
     });
+    const byDay = {};
 
     // Cash sales per day — one orders query for the whole range
     const ordersSnap = await getDocs(query(collection(window.db, 'orders'),
         where('timestamp', '>=', start), where('timestamp', '<=', end)));
     ordersSnap.forEach(doc => {
         const o = doc.data();
-        if (o.status !== 'completed' || !o.timestamp) return;
+        if (!o.timestamp) return;
         const t = o.timestamp.toDate ? o.timestamp.toDate() : new Date(o.timestamp);
         const key = _localDateStr(t);
+        (byDay[key] = byDay[key] || []).push(o);
+        if (o.status !== 'completed') return;
         const b = day(key);
         if (typeof o.cashAmount === 'number') b.cashSales += o.cashAmount;
         else if ((o.paymentMode || 'Cash') === 'Cash') b.cashSales += (o.finalPaid || o.total || 0);
     });
 
     const list = Object.values(days).sort((a, b) => b.date.localeCompare(a.date)); // newest first
+    // bills corrected after the count: the difference follows them (cv2/bills.js)
+    if (window.JTBills) list.forEach(b => { if (b.countedAt) b.diff -= JTBills.cashFix(byDay[b.date] || [], b.countedAt); });
     list.forEach(b => { b.expected = b.opening + b.cashSales + b.cashIn - b.expense; });
     return list;
 }
@@ -4476,16 +4500,17 @@ function renderSalesChart(dailyData) {
             const { collection, query, where, onSnapshot } = window.firebaseModules;
             
             const q = query(collection(window.db, 'orders'), where('status', '==', 'completed'));
-            
-            onSnapshot(q, (snap) => {
+            (window._admOrdersOff || []).forEach(off => off && off());   // called again after every delete: one live list, not many
+            let doneOrders = null, voidOrders = [];
+            const draw = () => {
                 const list = document.getElementById('adminOrdersList');
-                
-                if(snap.empty) {
+                if (!doneOrders) return;
+                if(!doneOrders.length && !voidOrders.length) {
                     list.innerHTML = '<p class="text-muted text-center">No completed orders found.</p>';
                     return;
                 }
 
-                const orders = snap.docs.map(d => ({id: d.id, ...d.data()}));
+                const orders = doneOrders.concat(voidOrders);
                 orders.sort((a, b) => {
                     const tA = a.timestamp ? a.timestamp.seconds : 0;
                     const tB = b.timestamp ? b.timestamp.seconds : 0;
@@ -4498,24 +4523,29 @@ function renderSalesChart(dailyData) {
                     const discountBadge = hasDiscount ? `<span class="discount-badge">🎫 ${o.discount.code}</span>` : '';
                     
                     return `
-                    <div class="order-card ${hasDiscount ? 'discount-applied' : ''}" onclick="viewOrderDetails('${o.id}')" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; position:relative;">
+                    <div class="order-card ${hasDiscount ? 'discount-applied' : ''} ${o.voided ? 'void' : ''}" onclick="viewOrderDetails('${o.id}')" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; position:relative;">
                         ${discountBadge}
                         <div>
-                            <div style="font-weight:bold; font-size:1.1rem;">${o.customerName || o.phone}</div>
-                            <div class="text-muted" style="font-size:0.85rem;">${dateStr} • ₹${o.total} • ${o.paymentMode || 'Cash'}</div>
+                            <div style="font-weight:bold; font-size:1.1rem;">${o.customerName || o.phone} ${window.JTBills ? JTBills.tag(o) : ''}</div>
+                            <div class="text-muted" style="font-size:0.85rem;">${dateStr} • <span class="vamt">₹${o.total}</span> • ${o.paymentMode || 'Cash'}</div>
                             <div class="text-muted" style="font-size:0.8rem;">${o.items.length} Items${hasDiscount ? ' • Discount Applied' : ''}</div>
                             ${prepSummaryLine(o)}
+                            ${window.JTBills ? JTBills.note(o) + JTBills.log(o) : ''}
                         </div>
                         <div>
-                            <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); adminDeleteOrder('${o.id}')">Delete</button>
+                            <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); adminDeleteOrder('${o.id}', ${!!o.voided})">Delete</button>
                         </div>
                     </div>
                 `;}).join('');
-            });
+            };
+            window._admOrdersOff = [
+                onSnapshot(q, snap => { doneOrders = snap.docs.map(d => ({id: d.id, ...d.data()})); draw(); }),
+                onSnapshot(query(collection(window.db, 'orders'), where('voided', '==', true)), snap => { voidOrders = snap.docs.map(d => ({id: d.id, ...d.data()})); draw(); }, e => console.warn('Void orders:', e.message))
+            ];
         }
         
-        async function adminDeleteOrder(id) {
-            if(!confirm('Delete this record? Warning: 5% Bonus points awarded will be deducted from the customer.')) return;
+        async function adminDeleteOrder(id, isVoid) {
+            if(!confirm(isVoid ? 'Delete this void order for good? It cannot be brought back.' : 'Delete this record? Warning: 5% Bonus points awarded will be deducted from the customer.')) return;
             
             const { doc, runTransaction, getDoc } = window.firebaseModules;
             
@@ -4569,7 +4599,9 @@ function renderSalesChart(dailyData) {
                 }
                 
                 showToast('Order deleted & points reversed');
-                loadAdminOrders(); 
+                // stay on the searched dates and filter instead of jumping to the full list
+                if (ADMIN_HISTORY_ORDERS.some(o => o.id === id)) { ADMIN_HISTORY_ORDERS = ADMIN_HISTORY_ORDERS.filter(o => o.id !== id); renderAdminHistory(); }
+                else loadAdminOrders();
             } catch (e) {
                 console.error(e);
                 showToast('Error: ' + e.message, 'error');
@@ -4703,7 +4735,7 @@ itemSelect.innerHTML = `<option value="">+ Add Menu Item</option>` +
                 staffHtml = `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">${parts.join(' · ')}</div>`;
             }
 
-            document.getElementById('viewItemsList').innerHTML = itemsHtml + discountHtml + kotHtml + timingHtml + srcHtml + typeHtml + staffHtml;
+            document.getElementById('viewItemsList').innerHTML = (window.JTBills && data.voided ? '<div style="margin-bottom:8px;">' + JTBills.tag(data) + JTBills.note(data) + '</div>' : '') + itemsHtml + discountHtml + kotHtml + timingHtml + srcHtml + typeHtml + staffHtml + (window.JTBills ? JTBills.log(data) : '');
 
             // Populate Payment
             document.getElementById('editTotal').value = data.finalPaid || data.total;
@@ -4713,7 +4745,7 @@ itemSelect.innerHTML = `<option value="">+ Add Menu Item</option>` +
             disableAdminEdit();
             
             // 4. Show "Edit" button ONLY if Admin
-            if(STATE.role === 'admin') {
+            if(STATE.role === 'admin' && !data.voided) {
                 document.getElementById('btnAdminEdit').classList.remove('hidden');
             } else {
                 document.getElementById('btnAdminEdit').classList.add('hidden');
@@ -4911,7 +4943,8 @@ itemSelect.innerHTML = `<option value="">+ Add Menu Item</option>` +
                 items: newItems,
                 bonusEarned: newBonus,
                 cashAmount: editCashAmount,
-                onlineAmount: editOnlineAmount
+                onlineAmount: editOnlineAmount,
+                ...(isCompleted && window.JTBills ? JTBills.logFor(oldOrderData, { paymentMode: newMode, cashAmount: editCashAmount, onlineAmount: editOnlineAmount }, 'Admin') : {})
             });
         });
         
@@ -5344,7 +5377,7 @@ function filterMenu(text) {
             STATE.cart = [];
             STATE.editingOrderId = null;
             STATE.kitchenLockedItems = [];
-            STATE.orderType = 'dine-in';
+            STATE.orderType = '';   // the next order has to be chosen again
             updateOrderTypeButtons();
             document.getElementById('posPhone').value = '';
             document.getElementById('btnPlaceOrder').classList.remove('hidden');
@@ -5519,6 +5552,7 @@ function filterMenu(text) {
             const phone = document.getElementById('posPhone').value;
             if(phone.length !== 10) return showToast('Enter 10-digit Phone', 'error');
             if(STATE.cart.length === 0) return showToast('Cart is empty', 'error');
+            if(!STATE.orderType) { if (window.JTBills) JTBills.shake('posTypeBox'); return showToast('Choose Dine-in or Delivery first', 'error'); }
             isSubmitting = true;
             const btn = document.getElementById('btnPlaceOrder');
             if (btn) { btn.disabled = true; btn.innerText = 'Placing...'; }
@@ -5538,8 +5572,9 @@ function filterMenu(text) {
         async function placeCustomerOrder() {
             if (isSubmitting) return showToast('Order is being placed, please wait...', 'error');
             if(STATE.custCart.length === 0) return showToast('Cart is empty', 'error');
+            if(!STATE.custOrderType) return showToast('Choose Home delivery or Dine-in first', 'error');
             isSubmitting = true;
-            const orderType = STATE.custOrderType || 'dine-in';
+            const orderType = STATE.custOrderType;
             const itemsForMsg = JSON.parse(JSON.stringify(STATE.custCart));
             const itemsSubForMsg = itemsForMsg.reduce((s, i) => s + (i.price * i.qty), 0);
             const totalForMsg = itemsSubForMsg + deliveryChargeFor(itemsSubForMsg, orderType);
@@ -5551,7 +5586,7 @@ function filterMenu(text) {
                 STATE.custRedeem = 0;
                 const _ri = document.getElementById('custRedeemInput');
                 if (_ri) _ri.value = '';
-                STATE.custOrderType = 'dine-in';
+                STATE.custOrderType = '';
                 updateCustOrderTypeButtons();
                 renderActiveCart();
                 switchCustTab('history');
@@ -5603,7 +5638,7 @@ function filterMenu(text) {
             STATE.custRedeem = 0;
             const _rx = document.getElementById('custRedeemInput');
             if (_rx) _rx.value = '';
-            STATE.custOrderType = 'dine-in';
+            STATE.custOrderType = '';
             updateCustOrderTypeButtons();
             updateCustEditUI();
             renderActiveCart();
@@ -5661,7 +5696,7 @@ function filterMenu(text) {
                 STATE.custRedeem = 0;
                 const _rc = document.getElementById('custRedeemInput');
                 if (_rc) _rc.value = '';
-                STATE.custOrderType = 'dine-in';
+                STATE.custOrderType = '';
                 updateCustOrderTypeButtons();
                 updateCustEditUI();
                 renderActiveCart();
@@ -5913,7 +5948,7 @@ function filterMenu(text) {
         renderCurrentOrders(pending);
         
         // Filter 3: Completed Orders (today only)
-        const completed = orders.filter(o => o.status === 'completed');
+        const completed = orders.filter(o => o.status === 'completed' || o.voided);   // void ones stay in the list, greyed out
         renderCompletedOrders(completed);
         
         // Badge Logic
@@ -5986,16 +6021,20 @@ function renderAdminHistory() {
     let orders = all;
     if (mode === 'delivery') orders = all.filter(isDelivery);
     else if (mode === 'dine-in') orders = all.filter(o => !isDelivery(o));
+    else if (mode === 'void') orders = all.filter(o => o.voided);
+    const voids = all.filter(o => o.voided);
 
     // Running summary, so the delivery share of the range is readable at a glance
     const delAll = all.filter(isDelivery);
-    const amt = (arr) => arr.reduce((t, o) => t + ((o.finalPaid !== undefined ? o.finalPaid : o.total) || 0), 0);
-    const charges = delAll.reduce((t, o) => t + (Number(o.deliveryCharge) || 0), 0);
+    // void / cancelled orders brought no money, so they are left out of the amounts
+    const amt = (arr) => arr.reduce((t, o) => t + (o.status === 'cancelled' ? 0 : (o.finalPaid !== undefined ? o.finalPaid : o.total) || 0), 0);
+    const charges = delAll.reduce((t, o) => t + (o.status === 'cancelled' ? 0 : Number(o.deliveryCharge) || 0), 0);
     const summary = `
         <div class="text-muted" style="font-size:0.8rem; margin-bottom:10px; line-height:1.6;">
             Showing <b>${orders.length}</b> of ${all.length} order${all.length !== 1 ? 's' : ''}
             &nbsp;·&nbsp; 🚚 <b>${delAll.length}</b> delivery worth <b>₹${amt(delAll)}</b>${charges > 0 ? ` (₹${charges} in delivery charges)` : ''}
             &nbsp;·&nbsp; 🍽️ ${all.length - delAll.length} dine-in worth ₹${amt(all.filter(o => !isDelivery(o)))}
+            ${voids.length ? `&nbsp;·&nbsp; 🚫 <b>${voids.length}</b> void worth ₹${voids.reduce((t, o) => t + ((o.finalPaid !== undefined ? o.finalPaid : o.total) || 0), 0)}` : ''}
         </div>`;
 
     if (!orders.length) {
@@ -6050,17 +6089,18 @@ function renderAdminHistory() {
                 </div>` : '');
 
             return `
-            <div class="order-card" onclick="viewOrderDetails('${o.id}')" style="cursor:pointer;">
+            <div class="order-card ${o.voided ? 'void' : ''}" onclick="viewOrderDetails('${o.id}')" style="cursor:pointer;">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                     <div>
                         <div style="font-weight:bold; font-size:1.1rem;">${srcLabel} ${o.customerName || o.phone}${typeBadge}</div>
-                        <div class="text-muted" style="font-size:0.85rem;">${dateStr} • <span style="color:${statusColor}">${o.status.toUpperCase()}</span>${kotBadge}</div>
+                        <div class="text-muted" style="font-size:0.85rem;">${dateStr} • ${o.voided ? JTBills.tag(o) : `<span style="color:${statusColor}">${o.status.toUpperCase()}</span>${kotBadge}`}</div>
                         <div class="text-muted" style="font-size:0.8rem;">₹${o.total} • ${o.paymentMode || 'Cash'}</div>
                         ${prepSummaryLine(o)}
+                        ${window.JTBills ? JTBills.note(o) + JTBills.log(o) : ''}
                     </div>
                     <div style="text-align:right;">
-                        <div style="font-weight:bold; font-size:1.2rem;">₹${o.total}</div>
-                        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); adminDeleteOrder('${o.id}')" style="margin-top:5px;">🗑️</button>
+                        <div class="vamt" style="font-weight:bold; font-size:1.2rem;">₹${o.total}</div>
+                        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); adminDeleteOrder('${o.id}', ${!!o.voided})" style="margin-top:5px;">🗑️</button>
                     </div>
                 </div>
                 ${sendRow}
@@ -6300,6 +6340,7 @@ function printKOT(orderId) {
 }
 
         function renderCompletedOrders(orders) {
+            if (window.JTBills) orders = JTBills.list(orders);   // Today / Yesterday
             document.getElementById('completedOrdersList').innerHTML = orders.map(o => {
                 // 1. Format Date & Time
                 let timeStr = '';
@@ -6322,18 +6363,18 @@ function printKOT(orderId) {
                     : `<span style="background:rgba(0,229,160,0.15); color:var(--success); padding:2px 6px; border-radius:4px; font-size:0.65rem; font-weight:bold; margin-left:5px;">🍽️ DINE-IN</span>`;
 
                 return `
-                <div class="order-card ${hasDiscount ? 'discount-applied' : ''}" onclick="viewOrderDetails('${o.id}')" style="cursor:pointer; position:relative;">
+                <div class="order-card ${hasDiscount ? 'discount-applied' : ''} ${o.voided ? 'void' : ''}" onclick="viewOrderDetails('${o.id}')" style="cursor:pointer; position:relative;">
                     ${discountBadge}
                     <div class="flex justify-between" style="align-items:flex-start;">
                         <div>
                             <div style="margin-bottom:5px;">${customerDisplay}</div>
-                            <span class="order-status status-completed" style="font-size:0.65rem;">COMPLETED</span>
+                            ${o.voided ? JTBills.tag(o) : '<span class="order-status status-completed" style="font-size:0.65rem;">COMPLETED</span>'}
                             ${typeBadge}
                             <span class="text-muted" style="font-size:0.75rem; margin-left:5px;">📅 ${timeStr}</span>
-                            ${deliveryLine(o)}
+                            ${o.voided ? '' : deliveryLine(o)}
                         </div>
                         <div style="text-align:right;">
-                            <strong style="font-size:1.2rem; display:block;">₹${o.total}</strong>
+                            <strong class="vamt" style="font-size:1.2rem; display:block;">₹${o.total}</strong>
                             <span class="text-muted" style="font-size:0.7rem;">${o.paymentMode || 'Cash'}</span>
                         </div>
                     </div>
@@ -6341,8 +6382,8 @@ function printKOT(orderId) {
                     <div class="text-muted" style="font-size:0.9rem; border-top:1px solid rgba(0,212,255,0.15); padding-top:8px; margin-top:8px;">
                         ${o.items.map(i => `${i.qty}x ${i.name}`).join(', ')}
                     </div>
-
-<div class="flex gap-2" style="margin-top:10px;">
+${window.JTBills ? JTBills.note(o) + JTBills.log(o) + JTBills.tools(o) : ''}
+${o.voided ? '' : `<div class="flex gap-2" style="margin-top:10px;">
     <button class="btn btn-secondary btn-sm" style="background:#444;" onclick="event.stopPropagation(); printBillDirect('${o.id}')">
         🖨️
     </button>
@@ -6356,7 +6397,7 @@ function printKOT(orderId) {
     <button class="btn btn-primary w-full btn-sm" onclick="event.stopPropagation(); sendBillFromHistory('${o.phone}', '${o.id}', 'sms')">
         💬 SMS
     </button>
-</div>
+</div>`}
                 </div>
             `}).join('');
         }
@@ -6508,8 +6549,10 @@ function printKOT(orderId) {
         // The delivery boy is back with the cash: billing opens with Cash and the full amount filled in
         async function takeDeliveryCash(id) {
             const o = (STATE.orders || []).find(x => x.id === id); if (!o) return;
-            await openPaymentModal(id, o.total, o.phone);
-            document.getElementById('cashGiven').value = PAYMENT_DATA.total;
+            const opened = openPaymentModal(id, o.total, o.phone);
+            setPaymentMode('Cash');   // the button pressed was "Cash received"; Online can still be tapped
+            await opened;
+            if (document.getElementById('paymentModeInput').value === 'Cash') document.getElementById('cashGiven').value = PAYMENT_DATA.total;
             updatePaymentCalc();
         }
         async function updateOrderStatus(id, status) {
@@ -6747,8 +6790,14 @@ async function deletePendingOrder(orderId) {
         // --- PAYMENT & BILLING ---
         let PAYMENT_DATA = { orderId: null, total: 0, phone: null, maxPoints: 0 };
 
+        // mode '' = not chosen yet: the bill cannot be finished until staff say how the customer paid
         function setPaymentMode(mode) {
             document.getElementById('paymentModeInput').value = mode;
+            document.getElementById('payModeBox').classList.toggle('jt-ask', !mode);
+            const ok = document.getElementById('btnConfirmPay');
+            ok.disabled = !mode;
+            ok.style.opacity = mode ? '' : '0.45';
+            ok.innerText = { Cash: 'Confirm Cash', Online: 'Confirm Online', Partial: 'Confirm Both' }[mode] || 'Choose payment';
             const btnCash = document.getElementById('btnModeCash');
             const btnOnline = document.getElementById('btnModeOnline');
             const btnPartial = document.getElementById('btnModePartial');
@@ -6778,6 +6827,9 @@ async function deletePendingOrder(orderId) {
                 btnPartial.classList.remove('btn-secondary');
                 cashSection.classList.add('hidden');
                 partialSection.classList.remove('hidden');
+            } else {
+                cashSection.classList.add('hidden');
+                partialSection.classList.add('hidden');
             }
         }
 
@@ -6837,7 +6889,7 @@ async function deletePendingOrder(orderId) {
             document.getElementById('paymentInputSection').classList.remove('hidden');
             document.getElementById('paymentSuccessSection').classList.add('hidden');
 
-            setPaymentMode('Cash');
+            setPaymentMode('');
 
             // Check if order has discount/coupon applied
             const { doc, getDoc } = window.firebaseModules;
@@ -6963,6 +7015,7 @@ async function deletePendingOrder(orderId) {
             let redeem = isDelivery ? 0 : (parseInt(document.getElementById('redeemInput').value) || 0);
             const netPayable = PAYMENT_DATA.total - redeem;
             const payMode = document.getElementById('paymentModeInput').value;
+            if(!payMode) { if (window.JTBills) JTBills.shake('payModeBox'); return showToast('Choose Cash, Online or Both first', 'error'); }
             const cashGiven = parseInt(document.getElementById('cashGiven').value) || 0;
             const changeReturn = cashGiven - netPayable;
 
@@ -7475,7 +7528,7 @@ async function printBillDirect(orderId) {
 
     // 1. Fetch Order
     // Try finding in STATE.orders first
-    let order = STATE.orders.find(o => o.id === orderId);
+    let order = STATE.orders.find(o => o.id === orderId) || (window.JTBills && JTBills.find(orderId));   // JTBills: yesterday's bills
     
     // Fallback: If not found (rare) or if we just paid and STATE isn't updated yet, use PAYMENT_DATA
     if (!order && PAYMENT_DATA.orderId === orderId) {
@@ -8812,6 +8865,6 @@ async function loadActiveUsersReport() {
 <script>window.CV2_OUTLET = { deliveryTime: '12:30 PM - 9:30 PM' };</script>
 <script src="cv2/boot.js"></script>
 <script src="cv2/rider.js" defer></script><script src="cv2/cv2.js" defer></script>
-<script src="cv2/delivery.js" defer></script>
+<script src="cv2/delivery.js" defer></script><script src="cv2/bills.js" defer></script>
 </body>
 </html>

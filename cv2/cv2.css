@@ -86,6 +86,10 @@
 #cv2 .seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
 #cv2 .seg button{flex:1;text-align:center;font-size:13px;font-weight:700;padding:9px;border-radius:9px;border:0;background:none;color:var(--ink)}
 #cv2 .seg button.on{background:var(--ink);color:#fff}
+#cv2 .segq{font-size:15px;font-weight:800;margin:2px 0 8px}
+#cv2 .seg.ask{background:none;border:0;padding:0;gap:10px}#cv2 .seg.ask button{background:#fff;border:2px solid var(--brand);padding:14px 8px;font-size:14px;border-radius:12px}
+#cv2 .seg.shake{animation:cv2shake .4s}@keyframes cv2shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}@media(prefers-reduced-motion:reduce){#cv2 .seg.shake{animation:none}}
+#cv2 .cta.wait{opacity:.5}
 #cv2 .note{font-size:11.5px;color:var(--mut)}
 #cv2 .in-input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);font-family:inherit;font-size:14px;margin:6px 0 12px;background:#fff;color:var(--ink)}
 #cv2 .lsr{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:0 12px;margin:0 0 10px}#cv2 .lsr:focus-within{border-color:var(--brand)}
