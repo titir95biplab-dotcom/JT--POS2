@@ -163,6 +163,11 @@ body:has(#paymentModal:not(.hidden) #paymentInputSection:not(.hidden)) #jtdPop,b
     (async () => { try { const { doc, getDoc } = window.firebaseModules, c = await getDoc(doc(window.db, 'customers', ph)), l = c.exists() && c.data().lastDeliveryLoc; if (good(l)) { D.pins[ph] = l; redraw(); } } catch (e) { } })();
     return null;
   }
+  // A customer who edited his request may have moved the pin: it waits on his record, marked with the order (index.html, updateCustomerOrder)
+  async function movedPins() {
+    const L = D.orders.filter(o => o.status === 'requested' && o.orderType === 'delivery' && o.orderSource === 'customer' && o.phone); if (!L.length || !window.db) return; const { doc, getDoc, updateDoc } = window.firebaseModules;
+    for (const o of L) try { const c = await getDoc(doc(window.db, 'customers', String(o.phone))), l = c.exists() && c.data().lastDeliveryLoc; if (!good(l) || l.of !== o.id || (o.locSharedAt || 0) > (l.at || 0)) continue; const q = o.deliveryLoc || {}; if (q.lat === l.lat && q.lng === l.lng && (q.house || '') === (l.house || '')) continue; const { of, at, ...pin } = l; await updateDoc(doc(window.db, 'orders', o.id), { deliveryLoc: pin }); } catch (e) { }
+  }
   function redraw() {
     renderAll(); R.sig = ''; checkReminders();
     if (typeof renderIncoming === 'function' && typeof STATE !== 'undefined' && STATE.role === 'staff') renderIncoming((STATE.orders || []).filter(o => o.status === 'requested'));
@@ -284,7 +289,7 @@ openWA(o.phone, `➤ *Current location needed* — ${store()}\n\nHi ${name}, আ
     const when = o.timestamp && o.timestamp.toDate ? o.timestamp.toDate().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
     const f = far(o), loc = f ? `<div class="jtd-loc">📍 <b>${f.d.toFixed(1)} km</b> from ${esc(f.name)} · <a href="${f.route}" target="_blank" rel="noopener">Route in Maps</a>${f.l.house ? ' · ' + esc(f.l.house) : ''}${f.l.addr ? ', ' + esc(f.l.addr) : ''}</div>`
       : `<div class="jtd-loc" style="color:#9fb0c8">${o.orderSource === 'customer' ? '📍 No location sent' : '📍 Phone order, no location yet'}${o.locAskedAt && !gotLoc(o) ? ` · asked ${tm(o.locAskedAt)}` : ''}</div>`;
-    const rider = o.riderName ? `<div class="jtd-loc" style="color:#ffd166">🛵 ${st === 'delivered' ? 'Delivered' : 'Picked up'} by ${esc(o.riderName)}${o.pickedAt ? ' · ' + tm(o.pickedAt) : ''}${o.deliveredAt ? ' → ' + tm(o.deliveredAt) : ''}</div>` : '';
+    const rider = o.riderName ? `<div class="jtd-loc" style="color:#ffd166">🛵 ${st === 'delivered' ? 'Delivered' : 'Picked up'} by ${esc(o.riderName)}${o.pickedAt ? ' · ' + tm(o.pickedAt) : ''}${o.deliveredAt ? ' → ' + tm(o.deliveredAt) : ''}${['out', 'delivered'].includes(st) ? ` · <small>${(o.dStageBy || {})[st] === 'rider' ? `✓ pressed on his phone${o.dNear && o.dNear[st] != null ? `, ${o.dNear[st]} m from ${st === 'out' ? 'the outlet' : 'the customer'}` : ''}` : 'marked at the outlet'}</small>` : ''}</div>` : '';
     const eta = (o.etaAt && k >= 0 && k < 3) ? `<div class="jtd-eta">⏱ ${o.etaMin} min · due by ${tm(o.etaAt)}${Date.now() > o.etaAt ? ' · LATE' : ''}</div>` : '';
     const steps = `<div class="jtd-st">${STAGES.map((s, i) => `<span class="${i <= k ? 'on' : ''}">${s[1]} ${s[2] === 'Confirm' ? 'Confirmed' : s[2]}</span>`).join('')}</div>`;
     const btns = [], ask = payOpen(o), back = st === 'delivered' && o.status === 'pending' && o.codCollected, B = (w, t, c) => `<button class="${c || ''}" data-jtdpay="${w}" data-id="${o.id}">${t}</button>`;
@@ -302,16 +307,32 @@ openWA(o.phone, `➤ *Current location needed* — ${store()}\n\nHi ${name}, আ
       <div class="jtd-items">${(o.items || []).map(i => `${i.qty}× ${esc(i.name)}`).join(', ')}</div>${loc}${rider}${steps}${eta}<div class="jtd-b">${btns.join('')}</div></div>`;
   }
 
+  // ── what the delivery boys pressed on their phones, and where they are (cv2/track.js) ──
+  function take(p, rec, name) { (D.mr = D.mr || {})[p] = [rec, name]; JTTrack.settle(window.db, p, { name, ...rec }, id => D.orders.find(o => o.id === id)); }
+  function mail() {
+    const T = window.JTTrack; if (!T || !window.db) return; D.mw = D.mw || {}; const nm = {}; boysHere().forEach(r => { nm[r.phone] = r.name; }); D.orders.forEach(o => { if (o.riderPhone && o.dStage === 'out') nm[o.riderPhone] = nm[o.riderPhone] || o.riderName; });
+    for (const p in D.mw) if (!(p in nm)) { D.mw[p](); delete D.mw[p]; }
+    for (const p in nm) if (!D.mw[p]) { D.mw[p] = () => { }; D.mw[p] = T.watch(window.db, p, rec => { take(p, rec, nm[p]); drawMaps(); }); }
+    if (!D.mt) { D.mt = setInterval(() => { for (const p in D.mr || {}) take(p, ...D.mr[p]); drawMaps(); }, 20000);   // again now and then, so that no press is ever lost
+    setInterval(movedPins, 45000); }
+    const rq = D.orders.filter(o => o.status === 'requested').map(o => o.id + o.total + (o.items || []).map(i => i.id + i.qty)).join(); if (rq !== D.rq) { D.rq = rq; if (rq) movedPins(); }
+  }
+  function drawMaps() {
+    const T = window.JTTrack; if (!T) return; const L = D.orders.filter(o => isDelivery(o) && o.dStage === 'out' && o.riderPhone), boys = {}; L.forEach(o => { (boys[o.riderPhone] = boys[o.riderPhone] || { phone: o.riderPhone, name: o.riderName || '', pos: T.posOf(o.riderPhone), o: [] }).o.push(o); });
+    const q = S(), at = typeof q.outletLat === 'number' && typeof q.outletLng === 'number' ? [q.outletLat, q.outletLng] : typeof OUTLET_SHOP_LAT === 'number' ? [OUTLET_SHOP_LAT, OUTLET_SHOP_LNG] : null, pin = o => o.deliveryLoc && typeof o.deliveryLoc.lat === 'number' ? o.deliveryLoc : null, first = o => esc(String(o.customerName || o.phone).split(' ')[0]);
+    const text = Object.values(boys).map(b => `<div><b>🛵 ${esc(b.name || b.phone)}</b> ${b.o.map(o => { const h = pin(o); return `→ ${first(o)}${b.pos && h ? (d => ` <b>${T.far(d)}</b>${Date.now() - b.pos.at < T.OLD ? `, ${T.mins(d, b.pos)} min` : ''}`)(T.km([b.pos.lat, b.pos.lng], [h.lat, h.lng])) : ''}`; }).join(', ')}<small class="${b.pos && Date.now() - b.pos.at > T.OLD ? 'late' : ''}">${!b.pos ? 'No live location: the delivery app is not open on his phone, or location is off' : Date.now() - b.pos.at > T.OLD ? `Last seen ${T.ago(b.pos.at)}` : `Live · updated ${T.ago(b.pos.at)}`}</small></div>`).join('');
+    D.boxes.forEach(id => { const place = document.querySelector(`#${id} [data-lmap]`); if (!place) return T.drop('o-' + id); T.show(place, 'o-' + id, { shop: at ? { at, name: store() } : null, homes: L.filter(pin).map(o => ({ at: [pin(o).lat, pin(o).lng], name: o.customerName || o.phone })), boys: Object.values(boys), text }); });
+  }
   function renderBox(box) {
     const open = openOnes(D.orders), done = D.orders.filter(o => isDelivery(o) && eff(o) === 'delivered');
-    box.innerHTML = (open.length ? open.map(card).join('') : '<div class="jtd-empty">No delivery orders waiting right now 🛵</div>') +
+    box.innerHTML = (open.some(o => o.dStage === 'out' && o.riderPhone) ? '<div data-lmap></div>' : '') + (open.length ? open.map(card).join('') : '<div class="jtd-empty">No delivery orders waiting right now 🛵</div>') +
       (done.length ? `<div style="margin:16px 0 8px;color:#9fb0c8;font-weight:700;font-size:.8rem">Delivered today (${done.length})</div>` + done.map(card).join('') : '');
   }
   function renderAll() {
     D.boxes.forEach(id => { const b = document.getElementById(id); if (b) renderBox(b); });
     const n = openOnes(D.orders).length;
     ['jtdBadgePos', 'jtdBadgeAdm'].forEach(id => { const el = document.getElementById(id); if (el) { el.textContent = n; el.style.display = n ? '' : 'none'; } });
-    renderRiders(); checkReminders();
+    renderRiders(); checkReminders(); mail(); drawMaps();
   }
 
 
@@ -319,8 +340,8 @@ openWA(o.phone, `➤ *Current location needed* — ${store()}\n\nHi ${name}, আ
   function watchRiders() {
     if (D.ridersUnsub || !window.firebaseModules) return;
     const { doc, onSnapshot } = window.firebaseModules;
-    D.ridersUnsub = onSnapshot(doc(window.db, 'settings', 'riders'), s => { D.riders = (s.exists() && s.data().list) || []; renderRiders(); checkReminders(); }, () => { });
-    const both = async () => { if (!window.JTRider || !JTRider.otherBoys) return; const q = await JTRider.otherBoys(); D.boys2 = q.list; D.boys2At = q.name; renderRiders(); checkReminders(); };   // the two outlets share their delivery boys
+    D.ridersUnsub = onSnapshot(doc(window.db, 'settings', 'riders'), s => { D.riders = (s.exists() && s.data().list) || []; renderRiders(); checkReminders(); mail(); }, () => { });
+    const both = async () => { if (!window.JTRider || !JTRider.otherBoys) return; const q = await JTRider.otherBoys(); D.boys2 = q.list; D.boys2At = q.name; renderRiders(); checkReminders(); mail(); };   // the two outlets share their delivery boys
     both(); setInterval(both, 10 * 60000);
     onSnapshot(doc(window.db, 'settings', 'customerApp'), s => { const v = s.exists() && Number(s.data().deliveryRadiusKm); D.radius = v > 0 ? v : 5; }, () => { });   // the same area the customer app allows
   }

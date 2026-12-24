@@ -342,3 +342,6 @@ body.cv2on #pwaInstallBtn,body.cv2on #iosInstallBtn{display:none!important}
 #cv2 .bn.img h3{font-size:clamp(17.5px,5.1vw,21px);line-height:1.15;max-width:52%;margin-top:8px;text-wrap:balance}
 #cv2 .bn.img p{max-width:50%;margin-top:5px;font-size:12px;line-height:1.35}
 #cv2 .bn.img::before{background:linear-gradient(90deg,rgba(20,6,28,.82) 0%,rgba(20,6,28,.55) 42%,rgba(20,6,28,0) 66%)}
+/* his order is on the way: the strip on the home page (cv2.js drawLive) */
+#cv2 .lvb{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:12px 16px 2px;padding:13px 14px;border:0;border-radius:16px;background:var(--ink);color:#fff;text-align:left;font:inherit;cursor:pointer}
+#cv2 .lvb[hidden]{display:none}#cv2 .lvb i{flex:none;width:52px;height:52px;border-radius:50%;background:#fff;padding:3px 4px 1px;box-sizing:border-box}#cv2 .lvb span{flex:1;min-width:0}#cv2 .lvb b{display:block;font-size:16px;font-weight:800}#cv2 .lvb small{display:block;margin-top:2px;font-size:12.5px;color:rgba(255,255,255,.82)}#cv2 .lvb em{font-style:normal;font-size:22px}

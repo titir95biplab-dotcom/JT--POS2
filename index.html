@@ -5498,6 +5498,9 @@ function filterMenu(text) {
             const total = itemsSnapshot.reduce((s, i) => s + (i.price * i.qty), 0);
             try {
                 const orderRef = doc(window.db, 'orders', STATE.custEditingOrderId);
+                // The database lets a customer change the items of a request, not its pin. A changed pin is first left on his own
+                // record, marked with this order; the outlet's screen puts it on the order (cv2/delivery.js, movedPins).
+                if (orderType === 'delivery' && STATE.custDeliveryLoc) await window.firebaseModules.updateDoc(doc(window.db, 'customers', STATE.user.phone), { lastDeliveryLoc: { ...STATE.custDeliveryLoc, at: Date.now(), of: STATE.custEditingOrderId } }).catch(() => {});
                 // Atomically verify the order is still 'requested' and swap the items.
                 await runTransaction(window.db, async (t) => {
                     const snap = await t.get(orderRef);
@@ -5515,8 +5518,7 @@ function filterMenu(text) {
                         deliveryCharge: custEditDelivery,
                         total: total + custEditDelivery,
                         orderType: orderType,
-                        requestedRedeem: custEditRedeem,
-                        ...(orderType === 'delivery' && STATE.custDeliveryLoc ? { deliveryLoc: STATE.custDeliveryLoc } : {})
+                        requestedRedeem: custEditRedeem
                     });
                 });
 
@@ -8091,7 +8093,7 @@ async function loadActiveUsersReport() {
 
 <script>window.CV2_OUTLET = { deliveryTime: '12:30 PM - 9:30 PM' };</script>
 <script src="cv2/stock.js"></script><script src="cv2/boot.js"></script>
-<script src="cv2/rider.js" defer></script><script src="cv2/cv2.js" defer></script>
+<script src="cv2/track.js" defer></script><script src="cv2/rider.js" defer></script><script src="cv2/cv2.js" defer></script>
 <script src="cv2/delivery.js" defer></script><script src="cv2/bills.js" defer></script><script src="cv2/stockui.js" defer></script>
 </body>
 </html>

@@ -81,6 +81,7 @@
           <div class="loc" data-act="loc"><div class="pin">📍</div><div class="lt"><b>Deliver to ▾</b><small class="addr"></small></div></div></div>
         <div class="top"><div class="search"><svg viewBox="0 0 24 24" class="sic"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search “cold coffee”, “momo”…" autocomplete="off">
           <button class="veg" data-act="veg" aria-label="Veg only"><span>VEG</span><i></i></button></div></div>
+        <button class="lvb" data-tab="orders" hidden></button>
         <div class="status"></div>
         <div class="banners"></div><div class="bdots"></div>
         <h2 class="sec"><span>What's on your mind?</span></h2><div class="cats"></div>
@@ -477,9 +478,9 @@
     cv.orders = null;
     cv.ounsub = onSnapshot(query(collection(window.db, 'orders'), where('phone', '==', STATE.user.phone)), snap => {
       cv.orders = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.timestamp && b.timestamp.seconds) || 9e9) - ((a.timestamp && a.timestamp.seconds) || 9e9));
-      if (cv.of == null) cv.of = cv.orders.some(isActive) ? 'active' : 'past';
+      const act = cv.orders.some(isActive); if (cv.of == null) cv.of = act ? 'active' : 'past'; else if (act && !cv.hadAct) cv.of = 'active'; cv.hadAct = act;   // a new order shows without looking for it
       document.querySelectorAll('#cv2 .oseg button').forEach(b => b.classList.toggle('on', b.dataset.of === cv.of));
-      renderOrders(); renderStats();
+      renderOrders(); renderStats(); follow();
     }, () => { $('#cv2 .olist').innerHTML = '<div class="empty">Could not load orders. Check internet.</div>'; });
   }
   function when(o) {
@@ -489,6 +490,24 @@
     if (d.toDateString() === now.toDateString()) return 'Today, ' + tm;
     if (d.toDateString() === y.toDateString()) return 'Yesterday, ' + tm;
     return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + tm;
+  }
+  // ── the delivery boy on the map, from pick-up to the door (cv2/track.js) ──
+  const riding = o => o.orderType === 'delivery' && isActive(o) && dEff(o) === 'out' && o.riderPhone;
+  function follow() {
+    if (!window.JTTrack) return; cv.fw = cv.fw || {}; const L = (cv.orders || []).filter(riding), want = new Set(L.map(o => o.riderPhone));
+    for (const p in cv.fw) if (!want.has(p)) { cv.fw[p](); delete cv.fw[p]; }
+    want.forEach(p => { if (!cv.fw[p]) { cv.fw[p] = () => { }; cv.fw[p] = JTTrack.watch(window.db, p, drawLive); } });
+    clearInterval(cv.ft); if (L.length) cv.ft = setInterval(drawLive, 20000); drawLive();
+  }
+  function drawLive() {
+    const T = JTTrack, L = (cv.orders || []).filter(riding), lv = $('#cv2 .lvb');
+    if (lv) { const o = L[0], pos = o && T.posOf(o.riderPhone), h = o && o.deliveryLoc, d = pos && h && typeof h.lat === 'number' && Date.now() - pos.at < T.OLD ? T.km([pos.lat, pos.lng], [h.lat, h.lng]) : null, t = !o ? '' : `<i class="go">${T.RIDER}</i><span><b>${d == null ? 'Your order is on the way' : d < .12 ? 'Your order is arriving now' : `Your order arrives in ${T.mins(d, pos)} min`}</b><small>Tap to see ${esc(String(o.riderName || 'the delivery boy').split(' ')[0])} on the map</small></span><em>›</em>`; lv.hidden = !o; if (lv._t !== t) { lv._t = t; lv.innerHTML = t; } } T.keys().filter(k => k.startsWith('c-') && !L.some(o => 'c-' + o.id === k)).forEach(T.drop);
+    L.forEach(o => {
+      const place = document.querySelector(`#cv2 [data-lm="${o.id}"]`), pos = T.posOf(o.riderPhone), h = o.deliveryLoc && typeof o.deliveryLoc.lat === 'number' ? o.deliveryLoc : null, s = outletLL(), old = pos && Date.now() - pos.at > T.OLD, nm = esc(String(o.riderName || 'Your delivery').split(' ')[0]); if (!place) return;
+      const d = pos && h ? T.km([pos.lat, pos.lng], [h.lat, h.lng]) : null, more = pos && pos.n > 1, m = d == null ? null : T.mins(d, pos), at = m == null ? '' : new Date(Date.now() + m * 60000).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+      const text = `<b>🛵 ${nm} is on the way</b>${d == null ? '' : d < .12 ? '<div class="eta"><b>Arriving now</b></div>' : old ? `<br>About ${T.far(d)} away` : `<div class="eta"><b>${m} min</b><span>around ${at} · ${T.far(d)} away</span></div>`}<small class="${old ? 'late' : ''}">${!pos ? 'Live location is not available right now.' : old ? `Last seen ${T.ago(pos.at)}. The phone may be without network.` : `Live · updated ${T.ago(pos.at)}`}${more ? `<br>${pos.n} deliveries on this trip, so it can take a little longer.` : ''}</small>`;
+      T.show(place, 'c-' + o.id, { shop: s ? { at: s, name: BRAND() } : null, homes: h ? [{ at: [h.lat, h.lng], name: 'You' }] : [], boys: [{ phone: o.riderPhone, name: o.riderName || '', pos }], text });
+    });
   }
   function renderOrders() {
     const box = $('#cv2 .olist'); if (!box || !cv.orders) return;
@@ -503,7 +522,7 @@
       const steps = del ? ['Placed', 'Confirmed', 'Preparing', 'On the way', 'Delivered'] : ['Sent', 'Preparing', 'Served'];
       const lvl = del ? (dEff(o) ? ({ confirmed: 1, preparing: 2, out: 3, delivered: 4 })[dEff(o)] : (o.status === 'requested' ? 0 : 1))
         : (o.status === 'requested' ? 0 : o.status === 'pending' ? 1 : 2);
-      const eta = (del && o.etaAt && isActive(o)) ? `<div class="eta">⏱ Arriving by <b>${new Date(o.etaAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</b> <span>(~${o.etaMin} min)</span></div>` : '';
+      const eta = (del && o.etaAt && isActive(o) && !(riding(o) && window.JTTrack && JTTrack.posOf(o.riderPhone) && o.deliveryLoc)) ? `<div class="eta">⏱ Arriving by <b>${new Date(o.etaAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</b> <span>(~${o.etaMin} min)</span></div>` : '';
       const track = isActive(o) ? `<div class="trk">${steps.map((x, k) => `<span class="${k <= lvl ? 'on' : ''}"><i></i>${x}</span>`).join('')}</div>${eta}` : '';
       const btns = [];
       if (needLoc) btns.push(`<button class="wa" style="flex:1 1 100%" onclick="window.open('https://wa.me/91${String(S().phone || '').replace(/\D/g, '').slice(-10)}','_blank')">💬 Send current location on WhatsApp</button>`);
@@ -511,10 +530,11 @@
       if (del && !needLoc && isActive(o) && dEff(o) !== 'out') btns.push(`<button class="wa" data-resend="${o.id}">📍 Send location on WhatsApp</button>`);
       if (!isActive(o)) btns.push(`<button data-again="${o.id}">↻ Order again</button>`);
       return `<div class="oc"><div class="oh"><div class="ots">${thumbs}</div><div class="om"><b>${del ? '🛵 Home delivery' : '🍽️ Dine-in / Takeaway'}</b><span>${when(o)}</span></div><div class="oamt">₹${o.total}</div></div>
-        <div class="ost ${st[2]}">${st[0]} ${st[1]}</div>${track}
+        <div class="ost ${st[2]}">${st[0]} ${st[1]}</div>${track}${riding(o) ? `<div data-lm="${o.id}"></div>` : ''}
         <div class="oi">${its.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div>
         ${btns.length ? `<div class="ob">${btns.join('')}</div>` : ''}</div>`;
     }).join('');
+    if (window.JTTrack && all.some(riding)) drawLive();
   }
   function orderAgain(id) {
     const o = (cv.orders || []).find(x => x.id === id); if (!o) return;
@@ -569,7 +589,7 @@
     cv.started = true; cv.tab = 'home';
     listenApp(); listenOrders(); renderBanners(); renderAll(); tab('home');
   }
-  function stop() { if (window.JTRider) window.JTRider.stop(); if (cv._title) { document.title = cv._title; cv._title = null; } const tc = document.querySelector('meta[name=theme-color]'); if (tc && cv._tc) tc.content = cv._tc; cv.started = false; cv.unsub && cv.unsub(); cv.ounsub && cv.ounsub(); cv.ounsub = null; cv.of = null; const d = $('#cv2'); if (d) d.style.display = 'none'; document.body.classList.remove('cv2on'); }
+  function stop() { if (window.JTRider) window.JTRider.stop(); if (cv._title) { document.title = cv._title; cv._title = null; } const tc = document.querySelector('meta[name=theme-color]'); if (tc && cv._tc) tc.content = cv._tc; cv.started = false; cv.unsub && cv.unsub(); cv.ounsub && cv.ounsub(); clearInterval(cv.ft); for (const p in cv.fw || {}) cv.fw[p](); cv.fw = {}; if (window.JTTrack) JTTrack.keys().filter(k => k.startsWith('c-')).forEach(JTTrack.drop); cv.ounsub = null; cv.of = null; const d = $('#cv2'); if (d) d.style.display = 'none'; document.body.classList.remove('cv2on'); }
   window.cv2 = { start, stop, openLoc, toast };
 })();
 // cv2.js is deferred: if a saved customer session was restored before it loaded, start now.
