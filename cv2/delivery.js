@@ -187,16 +187,31 @@ openWA(o.phone, `➤ *Current location needed* — ${store()}\n\nHi ${name}, আ
     try { const { doc, updateDoc } = window.firebaseModules, at = Date.now(); await updateDoc(doc(window.db, 'orders', o.id), { locAskedAt: at }); o.locAskedAt = at; } catch (e) { }
     if (window.showToast) showToast(wait ? '⏸ On hold. Check the location in WhatsApp, then come back and Accept' : 'Location asked on WhatsApp'); redraw();
   }
-  // a location that came in the chat: a Google Maps link with numbers in it, or "22.66, 88.41"
+  // a location that came in the chat: "22.66, 88.41", 22°39'14"N 88°24'50"E, or a Google Maps link. In a long link the pin (!3d…!4d…) comes first:
+  // the numbers after @ are only the middle of the screen and can be some hundred metres off.
   function readPin(t) {
-    t = decodeURIComponent(String(t || '').trim()); const m = t.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/) || t.match(/[?&](?:q|query|ll|destination|daddr)=(-?\d{1,2}\.\d+)[, +]+(-?\d{1,3}\.\d+)/) || t.match(/(-?\d{1,2}\.\d{3,})[,\s]+(-?\d{1,3}\.\d{3,})/);
+    t = String(t || '').trim(); try { t = decodeURIComponent(t); } catch (e) { }
+    const d = t.match(/(\d{1,2})°\s*(\d{1,2})['′]\s*([\d.]+)["″]\s*N[\s,+]*(\d{1,3})°\s*(\d{1,2})['′]\s*([\d.]+)["″]\s*E/), n = '(-?\\d{1,3}\\.\\d+)';
+    const m = t.match(new RegExp('!3d' + n + '!4d' + n)) || t.match(new RegExp('[?&](?:q|query|ll|destination|daddr)=(?:loc:)?' + n + '[, +]+' + n)) || (d && [0, +d[1] + d[2] / 60 + d[3] / 3600, +d[4] + d[5] / 60 + d[6] / 3600]) || t.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/) || t.match(/(-?\d{1,2}\.\d{3,})[,\s+]+(-?\d{1,3}\.\d{3,})/);
     return m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180 ? [+m[1], +m[2]] : null;
+  }
+  // The Share button in Maps gives a short link without numbers. A page may not follow it, so our own small address does (JT-Short-Link/functions/loc.js).
+  const LINK = /goo\.gl\/|google\.[a-z.]+\/maps|maps\.google\./i;
+  async function openLink(t) {
+    const a = new AbortController(), w = setTimeout(() => a.abort(), 15000);
+    try { const j = await (await fetch('https://juicetherapy.pages.dev/loc', { method: 'POST', body: t, signal: a.signal })).json(); return j.ok && typeof j.lat === 'number' && typeof j.lng === 'number' ? [j.lat, j.lng] : null; } finally { clearTimeout(w); }
   }
   function typeLoc(o, accept) {   // accept: called from the Accept button of an order on hold
     css(); const m = document.createElement('div'); m.className = 'jtd-m';
-    m.innerHTML = `<div class="in"><h3>${accept ? '✅ Accept · right location?' : '✏️ Enter the location'}</h3><p>${esc(o.customerName || o.phone)} · ₹${o.total}<br>${accept ? 'Paste the location he sent on WhatsApp, so the delivery boy\'s map is right too. Or accept without it and forward the location to the delivery group.' : 'Paste the Google Maps link from the chat, or the numbers (22.66, 88.41).'}</p><input class="pl" placeholder="Maps link or lat, lng"><input class="ho" placeholder="House, flat, landmark" value="${esc((o.deliveryLoc || {}).house || '')}"><p class="res" style="font-weight:800;min-height:1.2em"></p><div class="row"><button class="x" style="background:#24405f;color:#fff">Cancel</button>${accept ? '<button class="as" style="background:#ffd166;color:#2a1a00">Accept without it</button>' : ''}<button class="ok" disabled style="background:#00e5a0;color:#062014">${accept ? 'Save & accept' : 'Save'}</button></div></div>`;
+    m.innerHTML = `<div class="in"><h3>${accept ? '✅ Accept · right location?' : '✏️ Enter the location'}</h3><p>${esc(o.customerName || o.phone)} · ₹${o.total}<br>${accept ? 'Paste the location he sent on WhatsApp, so the delivery boy\'s map is right too. Or accept without it and forward the location to the delivery group.' : 'Paste the Google Maps link (the Share link too), or the numbers (22.66, 88.41).'}</p><input class="pl" placeholder="Maps link or lat, lng"><input class="ho" placeholder="House, flat, landmark" value="${esc((o.deliveryLoc || {}).house || '')}"><p class="res" style="font-weight:800;min-height:1.2em"></p><div class="row"><button class="x" style="background:#24405f;color:#fff">Cancel</button>${accept ? '<button class="as" style="background:#ffd166;color:#2a1a00">Accept without it</button>' : ''}<button class="ok" disabled style="background:#00e5a0;color:#062014">${accept ? 'Save & accept' : 'Save'}</button></div></div>`;
     document.body.appendChild(m); const inp = m.querySelector('.pl'), res = m.querySelector('.res'), ok = m.querySelector('.ok'); let P = null;
-    inp.oninput = () => { P = readPin(inp.value); ok.disabled = !P; const h = here(); res.style.color = P ? (km(h.at, P) > D.radius ? '#ff8fa3' : '#00e5a0') : '#ffd166'; res.textContent = P ? `${km(h.at, P).toFixed(1)} km from ${h.name} outlet` : !inp.value.trim() ? '' : /goo\.gl/.test(inp.value) ? 'Short links cannot be read here. Open it in Maps, press on the pin and copy the numbers.' : 'No location found in this text'; };
+    let turn = 0;
+    const show = (p, bad) => { P = p; ok.disabled = !P; const h = here(); res.style.color = P ? (km(h.at, P) > D.radius ? '#ff8fa3' : '#00e5a0') : '#ffd166'; res.textContent = P ? `${km(h.at, P).toFixed(1)} km from ${h.name} outlet` : bad || ''; };
+    inp.oninput = async () => {
+      const t = inp.value.trim(), n = ++turn, p = readPin(t); if (p || !t || !LINK.test(t)) return show(p, t && 'No location found in this text');
+      show(null, 'Reading the link…'); await new Promise(r => setTimeout(r, 250)); if (n !== turn) return; let q = null, off = false; try { q = await openLink(t); } catch (e) { off = true; }
+      if (n === turn && m.isConnected) show(q, off ? 'No answer. Check the internet and paste the link again.' : 'This link has no exact place in it. Ask for the current location again.');
+    };
     m.querySelector('.x').onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); }; if (accept) m.querySelector('.as').onclick = () => { m.remove(); accept(); };
     ok.onclick = async () => { ok.disabled = true; try { const { doc, updateDoc } = window.firebaseModules, u = { deliveryLoc: { lat: +P[0].toFixed(6), lng: +P[1].toFixed(6), addr: (o.deliveryLoc && o.deliveryLoc.lat === P[0] && o.deliveryLoc.addr) || '', house: m.querySelector('.ho').value.trim() }, locSharedAt: Date.now(), locAskedAt: o.locAskedAt || Date.now() - 1 }; await updateDoc(doc(window.db, 'orders', o.id), u); Object.assign(o, u); m.remove(); redraw(); if (accept) accept(); } catch (e) { ok.disabled = false; res.textContent = 'Could not save: ' + e.message; } };
     setTimeout(() => inp.focus(), 60);
